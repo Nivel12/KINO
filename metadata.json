@@ -1,0 +1,6 @@
+{
+  "name": "Kino",
+  "description": "Curated cinema streaming app with HD open-source films, adaptive Media3 playback, search, and local watchlist.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

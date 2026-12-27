@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kino</string>
+    <string name="cd_app_logo">Kino Cinema</string>
+    <string name="cd_play_movie">Play movie</string>
+    <string name="cd_pause_movie">Pause movie</string>
+    <string name="cd_rewind_10">Rewind 10 seconds</string>
+    <string name="cd_forward_10">Forward 10 seconds</string>
+    <string name="cd_toggle_mute">Toggle audio mute</string>
+    <string name="cd_toggle_fullscreen">Toggle fullscreen orientation</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_add_watchlist">Add to My List</string>
+    <string name="cd_remove_watchlist">Remove from My List</string>
+    <string name="cd_clear_search">Clear search query</string>
+    <string name="cd_search_movies">Search films</string>
+    <string name="cd_more_info">Movie details</string>
+    <string name="cd_open_settings">Playback preferences</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_watchlist">My List</string>
+
+    <string name="action_watch_now">Watch Now</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_my_list">My List</string>
+    <string name="action_saved">Saved</string>
+    <string name="action_details">Details</string>
+    <string name="action_play_from_start">Restart</string>
+    <string name="action_retry">Retry Stream</string>
+    <string name="action_clear_filters">Clear filters</string>
+    <string name="action_explore_catalog">Explore Catalog</string>
+    <string name="action_remove_progress">Remove</string>
+
+    <string name="section_continue_watching">Continue Watching</string>
+    <string name="section_featured_spotlight">Spotlight Selection</string>
+    <string name="section_now_streaming">Now Streaming</string>
+    <string name="section_blender_originals">Open Cinema Vault</string>
+    <string name="section_scifi_thrillers">Sci-Fi &amp; Surreal</string>
+    <string name="section_short_escapes">Quick Reels</string>
+    <string name="section_top_rated">Critically Acclaimed</string>
+    <string name="section_director_notes">Synopsis &amp; Craft</string>
+    <string name="section_more_like_this">More Like This</string>
+    <string name="section_details_cast">Cast &amp; Crew</string>
+    <string name="section_playback_settings">Stream &amp; Playback</string>
+
+    <string name="search_hint">Search titles, directors, genres…</string>
+    <string name="search_empty_title">No matching films</string>
+    <string name="search_empty_body">Try another keyword or clear your genre filter to browse the entire vault.</string>
+
+    <string name="watchlist_title">My List</string>
+    <string name="watchlist_tab_saved">Saved</string>
+    <string name="watchlist_tab_history">History</string>
+    <string name="watchlist_empty_title">Your screening room is empty</string>
+    <string name="watchlist_empty_body">Save films you want to watch later and they will wait right here.</string>
+    <string name="history_empty_title">No films watched yet</string>
+    <string name="history_empty_body">Press play on any title and your progress will be saved so you can pick up right where you left off.</string>
+
+    <string name="badge_featured">SPOTLIGHT</string>
+    <string name="badge_4k">4K HDR</string>
+    <string name="badge_hd">HD</string>
+    <string name="badge_atmos">5.1</string>
+    <string name="badge_cc">CC</string>
+
+    <string name="player_error_title">Unable to stream video</string>
+    <string name="player_error_body">Check your internet connection and tap retry to reconnect to the cinema stream.</string>
+    <string name="player_buffering">Buffering stream…</string>
+    <string name="player_speed_label">Speed</string>
+    <string name="player_quality_label">Quality</string>
+    <string name="player_captions_label">Captions</string>
+    <string name="player_captions_on">Captions On</string>
+    <string name="player_captions_off">Captions Off</string>
+    <string name="player_auto_next">Up Next</string>
+    <string name="player_sample_note">Open-licensed streaming film</string>
+
+    <string name="settings_title">Preferences</string>
+    <string name="settings_autoplay">Autoplay next film</string>
+    <string name="settings_autoplay_sub">Queue a related film when credits roll</string>
+    <string name="settings_hd_wifi">High quality streaming</string>
+    <string name="settings_hd_wifi_sub">Prefer highest available bitrate</string>
+    <string name="settings_captions">Default captions</string>
+    <string name="settings_captions_sub">Display subtitles automatically when available</string>
+    <string name="settings_haptics">Control haptics</string>
+    <string name="settings_haptics_sub">Subtle tactile feedback on player controls</string>
+    <string name="settings_clear_history">Clear watch history</string>
+    <string name="settings_clear_history_sub">Remove saved resume positions from this device</string>
+    <string name="settings_history_cleared">Watch history cleared</string>
+    <string name="settings_about">Kino streams open-source, Creative Commons cinema and curated HD reels directly via Jetpack Media3.</string>
+
+    <string name="detail_director">Director</string>
+    <string name="detail_studio">Studio</string>
+    <string name="detail_runtime">Runtime</string>
+    <string name="detail_release">Year</string>
+    <string name="detail_resolution">Format</string>
+    <string name="detail_license">License</string>
+    <string name="snackbar_added_list">Added to My List</string>
+    <string name="snackbar_removed_list">Removed from My List</string>
+    <string name="greeting_evening">Evening Screening</string>
+    <string name="greeting_matinee">Matinee Selection</string>
+
+    <string name="section_recommended_for_you">Picked For You</string>
+    <string name="section_recommended_discover">Recommended For You</string>
+    <string name="action_tune_taste">Tune Taste</string>
+    <string name="action_save_taste">Save Preferences</string>
+    <string name="action_reset_genres">Clear</string>
+    <string name="taste_banner_title">Personalize your screening room</string>
+    <string name="taste_banner_body">Select favorite genres to sharpen recommendations alongside your watch history.</string>
+    <string name="taste_banner_cta">Choose Genres</string>
+    <string name="taste_sheet_title">Your Taste Profile</string>
+    <string name="taste_sheet_subtitle">Kino combines the genres you select with the films you watch and save.</string>
+    <string name="taste_sheet_signals">Learned signals</string>
+    <string name="taste_sheet_genres_label">Favorite genres</string>
+    <string name="settings_taste_title">Taste &amp; preferred genres</string>
+    <string name="settings_taste_sub_empty">Choose genres to tune recommendations</string>
+    <string name="cd_tune_taste">Customize preferred genres</string>
+    <string name="match_suffix">Match</string>
+</resources>
