@@ -1,0 +1,316 @@
+package com.example.data.model.novels
+
+import com.example.data.model.CoverMotif
+import com.example.data.model.CoverPalette
+import com.example.data.model.Novel
+import com.example.data.model.NovelChapter
+import com.example.data.model.NovelGenre
+
+internal object DaughtersOfMonsoonNovel {
+    val novel = Novel(
+        id = "daughters_of_monsoon",
+        title = "Daughters of the Monsoon",
+        author = "Fatma Al-Kindy",
+        synopsis = "When a silver astrolabe surfaces after a cyclone off Mombasa Old Town, three sisters trace their great-grandmother's hidden sea journals from Malindi to Pemba, Kilwa, and Stone Town across four monsoon seasons. A sweeping 24-chapter saga.",
+        genres = listOf(NovelGenre.AFRICAN_FICTION, NovelGenre.CLASSICS),
+        year = 2026,
+        rating = 4.9,
+        isTrending = true,
+        coverPalette = CoverPalette(
+            topHex = 0xFF142E38,
+            bottomHex = 0xFF071117,
+            accentHex = 0xFF6EC6CA,
+        ),
+        coverMotif = CoverMotif.COMPASS,
+        chapters = listOf(
+            NovelChapter(
+                id = "monsoon_ch1",
+                number = 1,
+                title = "After the Cyclone",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Morning arrived in Mombasa Old Town smelling of broken bougainvillea, wet limestone, and salt blown two streets inland. Fishermen walked silently along the coral seawall measuring what the overnight cyclone had moved.",
+                    "Zainab, the eldest of the three Al-Kindy sisters, knelt beside the steps of the old port shed where a tangled knot of fishing rope pinned a rusted brass crate half-buried in sand.",
+                    "When her younger sister Leila tapped the swollen lid open with a screwdriver, neither expected silk-wrapped brass. Inside rested a pocket astrolabe engraved with tiny swallows and the date 1938.",
+                    "On the inner ring, scratched finely with a needle, ran four names: Mombasa, Malindi, Pemba, Kilwa—and a warning in crisp Swahili ink: Never sail south alone.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch2",
+                number = 2,
+                title = "The Grandmother's Chest",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Their youngest sister, Aisha, remembered a locked sandalwood trunk stored beneath their late grandmother's carved four-poster bed. For years they had assumed it held wedding cloths too delicate for humidity.",
+                    "They carried the brass astrolabe upstairs just as afternoon sun pressed diagonal bars across the painted ceiling. Aisha knelt beside the lock with a bundle of spare keys until a tiny tarnished iron teeth-key clicked smoothly home.",
+                    "Beneath neatly folded cotton kikoys waited six stitched oilcloth notebooks smelling faintly of clove oil and cedar smoke—every spine labeled with a compass bearing and a monsoon season.",
+                    "The earliest entry belonged to Bibi Rahma, dated forty years before Zainab was born: 'If any daughter finds the brass swallows, know that our ship did not sink. We hid the library before the storm reached shore.'",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch3",
+                number = 3,
+                title = "A Library Beneath Salt",
+                estimatedMinutes = 7,
+                paragraphs = listOf(
+                    "Hours melted into amber dusk as the sisters took turns reading aloud by tea light. Bibi Rahma had been no ordinary trader's wife; she had served as chief navigator for a cooperative of coastal teachers preserving handwritten astronomy charts, herbal pharmacopeias, and Swahili poetry.",
+                    "When a colonial customs decree threatened to confiscate independent printing presses and private maritime logs in 1938, Rahma and three captains split the collection across four stone harbors along the monsoon lane.",
+                    "Each harbor held a locked ledger box matched to one star notch on the astrolabe's outer plate.",
+                    "Zainab traced the map margin carefully. 'If we wait for the next dry transfer window, redevelopment along the old quay could bury the Malindi cellar forever. We start north next weekend.'",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch4",
+                number = 4,
+                title = "Old Town Tea Houses",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Before leaving Mombasa, Leila visited the quiet tea house beside Fort Jesus where retired dhow captains traded weather rumors every afternoon over dark espresso and sweet halwa.",
+                    "She asked casually about the 1938 gale without showing the astrolabe. An elderly man named Captain Idris paused mid-sip and studied her closely.",
+                    "'My father sailed the northern run with Rahma binti Said,' he murmured softly. 'Everyone called her the quiet compass. She could smell reef mud three miles in fog.'",
+                    "He tore the corner from a brown paper parcel and wrote down a single name in Malindi: 'Ask for Madam Khadija near the Vasco pillar road. Tell her the swallows still fly north.'",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch5",
+                number = 5,
+                title = "North to Malindi",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "The morning bus wound along coastal palm corridors gleaming after rain, passing wooden roadside stalls piled high with green coconuts, ripe jackfruit, and bright woven baskets.",
+                    "Malindi greeted them with wide rolling surf and brisk ocean wind humming through casuarina needles. Following Idris's note, they turned down a shaded coral lane where bougainvillea spilled like crimson waterfalls over plaster walls.",
+                    "Madam Khadija turned out to be ninety years old, sharp as sea glass, sitting on a cool carved swing sorting dried hibiscus petals into a brass bowl.",
+                    "When Leila whispered 'the swallows still fly north,' Khadija smiled slowly until deep joyful creases framed her eyes. 'Ah,' she breathed. 'I feared I would have to keep that cupboard key forever.'",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch6",
+                number = 6,
+                title = "The Salt Cellar",
+                estimatedMinutes = 7,
+                paragraphs = listOf(
+                    "Behind Khadija's spice courtyard sat a low vaulted storehouse used once for cooling barrels of lime juice. Together with Khadija's grandson Omar, they lifted two heavy coral flagstones along the eastern corner.",
+                    "Dry sand whispered aside to reveal a thick cedar chest wrapped tightly in waxed sailcloth. Inside rested twelve leather-bound star almanacs annotated in neat Arabic and Roman numerals side by side.",
+                    "Aisha gently turned a brittle vellum page illustrating the southern cross above Lamu channel during May rains, complete with poetic rhyming verses meant to help apprentice sailors memorize safe reef entries.",
+                    "Tucked beneath the twelfth volume lay a narrow brass strip shaped precisely like a keyhole notch—the first piece missing from their astrolabe.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch7",
+                number = 7,
+                title = "Shadows at the Customs Gate",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "While photographing pages inside the cool veranda, Zainab noticed a sleek dark sedan parked slowly opposite the arched lane. A tall man holding a leather folio snapped two quick photographs of their doorway before stepping smoothly back into traffic.",
+                    "Omar recognized the license plate instantly: a private maritime antiquities collector based in Nairobi who frequently visited coastal auctions searching for rare charts to sell abroad.",
+                    "'Once word escapes that Rahma's charts survived,' Omar warned quietly, 'he will offer double their weight in paper—or hire lawyers to claim ownership through an old estate.'",
+                    "That evening the sisters shifted the original manuscripts into Khadija's safe room and carried only verified digital copies plus the brass notch south toward Mombasa.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch8",
+                number = 8,
+                title = "Fitting the First Notch",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Back under their grandmother's brass ceiling lamp, Zainab pressed the tiny brass strip cleanly into the outer groove of the 1938 astrolabe. It seated with a soft unmistakable click.",
+                    "When aligned with the Malindi star mark, the rotating pointer lined up precisely with a secondary engraving previously invisible beneath green patina: 'Pemba — Clove Store 4.'",
+                    "Aisha clapped softly over her mouth. 'It's not just a keepsake—it's a mechanical cipher connecting every harbor archive!'",
+                    "Leila checked the ferry schedule to Zanzibar and Pemba on her phone. 'The kaskazi winds are settling steady this week. If we leave Thursday morning, we reach Chake Chake before sunset.'",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch9",
+                number = 9,
+                title = "Green Shores of Pemba",
+                estimatedMinutes = 7,
+                paragraphs = listOf(
+                    "Long before the island's green volcanic hills rose clearly across the indigo channel, a warm wave of cloves, wet nutmeg, and rain-washed forest swept across the upper deck.",
+                    "Pemba moved to a gentler heartbeat than Mombasa: bicycles piled with bananas gliding down shaded asphalt lanes, emerald inlets winding beneath mangroves, and smiling boatmen calling out greetings between wooden docks.",
+                    "Clove Store 4 stood quietly along an old winding lane above the inlet, now converted into a community spice cooperative run by women farmers drying cloves across wide woven mats.",
+                    "When Zainab asked about the 1938 ledger, the cooperative chairwoman nodded knowingly and offered cups of chilled lemon grass tea before guiding them indoors.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch10",
+                number = 10,
+                title = "Scent of Cloves and Ink",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Inside the cool stone storeroom, burlap sacks perfumed the air warmly up to the timber rafters. Beside an old iron balance scale rested a sealed tin dispatch box coated cleanly in beeswax.",
+                    "Within lay Rahma's botanical archive: delicate watercolor sketches of mangrove medicines, coral dyes, rainwater catchment designs, and oral recipes gathered from grandmothers across six islands.",
+                    "Aisha traced one watercolor showing wild aloe blossoms beside careful dosage notes meant for island midwives. 'Nobody taught us in school that our great-grandmothers wrote science manuals in poetry,' she whispered.",
+                    "Under the final folio sat the second brass notch—warm and bright as fresh turmeric.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch11",
+                number = 11,
+                title = "The Collector's Visit",
+                estimatedMinutes = 7,
+                paragraphs = listOf(
+                    "Before dawn broke over Pemba's eastern ridge, the dark sedan's owner—a polite, impeccably tailored man named Victor—appeared at the cooperative veranda carrying a heavy leather satchel.",
+                    "He praised the sisters' curiosity generously and claimed the family notebooks belonged in a climate-controlled private vault overseas where wealthy patrons could fund preservation.",
+                    "Zainab answered calmly without raising her voice. 'Moisture didn't ruin these pages in eighty years because ordinary grandmothers aired them in sunlight and read them aloud. They belong in public libraries here on the coast where students can actually read them.'",
+                    "Victor offered a cool smile before turning back down the hillside path—leaving behind an unsettling feeling that his next move wouldn't be polite.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch12",
+                number = 12,
+                title = "Moonlight Across the Reef",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "That evening, the cooperative chairwoman arranged an early fishing skiff heading across the calm channel toward Zanzibar so the sisters could slip past the crowded commercial ferry pier unnoticed.",
+                    "Phosphorescent plankton shimmered pale electric blue along the bow wake while Leila trailed her fingertips lightly into dark silk water.",
+                    "'Think of Bibi Rahma crossing this exact channel in 1938,' Aisha murmured softly beneath the humming sail. 'No phone, no GPS, only stars and bravery.'",
+                    "Zainab tapped the brass astrolabe tucked safely inside her sash. 'And now the stars are pointing south toward Stone Town and Kilwa.'",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch13",
+                number = 13,
+                title = "Two Notches Aligned",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "In a quiet guesthouse courtyard beneath carved mahogany eaves in Stone Town, the sisters locked the Pemba notch into place beside Malindi's strip.",
+                    "Suddenly, the center pinhole shifted open slightly—revealing two engraved words scratched around the hidden axis: 'Kilwa Kisiwani — Cistern Arch.'",
+                    "Aisha let out a delighted gasp as rain began tapping softly across the courtyard banana leaves outside.",
+                    "Three days remained before the maritime heritage trust convened in Mombasa to review permanent public protection for the collection. If they wanted every folio authenticated together, they had to reach southern Tanzania immediately.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch14",
+                number = 14,
+                title = "The Old Boatman of Dar",
+                estimatedMinutes = 7,
+                paragraphs = listOf(
+                    "After catching the morning ferry from Zanzibar to Dar es Salaam, the sisters boarded a southward coach carrying traders, university students, and woven fish baskets toward Kilwa Masoko.",
+                    "By late afternoon, crimson light bathed the broad lagoon dividing the modern mainland pier from the ancient coral island of Kilwa Kisiwani.",
+                    "At the jetty waited Captain Musa, an elderly wooden-boat pilot recommended by Madam Khadija. He examined the twin notches on the astrolabe quietly before lifting his chin toward the ruined domes glowing orange across the water.",
+                    "'Every king who ruled that island thought stone would remember him,' Musa smiled. 'In the end, it was the teachers' notebooks that survived.'",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch15",
+                number = 15,
+                title = "Among the Coral Domes",
+                estimatedMinutes = 7,
+                paragraphs = listOf(
+                    "Next morning, coral walls arched high overhead like lacework carved from pale seashells. Wild frangipani trees rooted happily beside sunken bathing pools while emerald lizards darted across sun-warmed slabs.",
+                    "Following the astrolabe's pointer north of the great vaulted hall, they found an overgrown rainwater cistern shadowed by leaning baobabs.",
+                    "Leila shone her phone torch gently beneath the damp eastern arch. Tucked cleanly above flood height sat a carved coral keystone etched with three tiny flying swallows.",
+                    "With careful hands, Zainab slid the loose stone forward an inch—uncovering a brass cylindrical map tube sealed cleanly with resin.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch16",
+                number = 16,
+                title = "The Third Voice",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Inside the bronze tube lay Rahma's crowning treasure: a complete Swahili-Arabic-English coastal history chronicle containing letters from female captains, poetry from Pate, and a signed deed dedicating every archive box to free coastal public education.",
+                    "Aisha wiped away an unexpected tear as she read the closing line aloud beneath the quiet domes: 'Keep no wisdom chained to velvet shelves. Give the ocean's notebooks back to the children who walk its shores.'",
+                    "Beside the scroll rested the final brass star notch—heavy, luminous, and humming softly in the warm sea air.",
+                    "As all three sisters pressed it home into the astrolabe, the brass mechanism aligned seamlessly for the first time in nearly nine decades.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch17",
+                number = 17,
+                title = "Storm on the Return Run",
+                estimatedMinutes = 7,
+                paragraphs = listOf(
+                    "A sudden afternoon monsoon burst swept inland across Kilwa's bay, whipping shallow waves into white froth while they hurried back down to Musa's waiting wooden vessel.",
+                    "Canvas tarps snapped loudly in wind smelling of deep rain. Leila braced her knees against the thwart and checked that every waterproof cylinder remained double-sealed inside dry dry-bags.",
+                    "Musa steered strictly by shallow wave rhythm and the dim amber pier beacon blinking bravely across the squall.",
+                    "When the keel finally scraped gently onto Masoko's soft sandy beach, all three sisters burst into breathless, soaked laughter beneath the roaring sky.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch18",
+                number = 18,
+                title = "Digitizing Through the Night",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Inside a tiny roadside lodge lit by a humming solar inverter, the sisters spread dry towels across the single wooden desk and photographed every page of the Kilwa chronicle twice before uploading encrypted backups to two coastal university libraries.",
+                    "Outside, frogs sang enthusiastically across overflowing rainwater ditches while thunder drifted lazily west toward the hills.",
+                    "Around three in the morning, Zainab slumped happily into her chair and rubbed tired eyes. 'Even if someone buys every building along the quay tomorrow,' she whispered, 'nobody can lock away words copied across five towns.'",
+                    "Aisha smiled sleepily over her steaming mug. 'Bibi Rahma would be proud—and probably tell us to fix our handwriting.'",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch19",
+                number = 19,
+                title = "Race to Mombasa",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Dawn brought clear washed sky and a hurried journey northward through Dar, Tanga, and the border crossing at Lunga Lunga. At every stop, Victor's legal filing kept surfacing in anxious messages from the heritage trust clerk.",
+                    "He had submitted a petition claiming Rahma's papers constituted abandoned commercial salvage—hoping to win custody before the sisters could present original provenance.",
+                    "Leila kept one hand resting calmly over the canvas satchel holding the restored brass astrolabe while coastal coconut groves streamed past the bus window.",
+                    "They rolled across the Likoni ferry slipway into Mombasa just forty minutes before the trust board called its afternoon session.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch20",
+                number = 20,
+                title = "The Old Fort Hearing",
+                estimatedMinutes = 7,
+                paragraphs = listOf(
+                    "Sunlight bounced brightly off the coral battlements of Fort Jesus as archivists, coastal historians, schoolteachers, and community elders filled the stone courtyard hall.",
+                    "Victor stood smoothly beside his counsel, presenting glossy valuation sheets claiming only an overseas auction trust could afford proper restoration. His tone was polished, brisk, and entirely devoid of saltwater.",
+                    "When the board chair invited family testimony, Zainab rose quietly while Leila and Aisha walked forward carrying the stitched oilcloth journals and the brass astrolabe.",
+                    "Without dramatic speeches, Zainab read Bibi Rahma's 1938 dedication word for word into the hushed stone room.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch21",
+                number = 21,
+                title = "The Complete Circle",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "When Aisha laid the Malindi almanacs, Pemba herbal folios, and certified Kilwa chronicle side by side beneath the brass astrolabe, even Victor's attorney glanced awkwardly down at his empty folder.",
+                    "Madam Khadija joined live by phone call from Malindi, her clear steady voice confirming every storage chest and star mark from memory. Two university curators nodded immediately to verify receipt of the full digital backup.",
+                    "Within ten minutes, the board voted unanimously to reject the private salvage petition and charter the Rahma Al-Kindy Coastal Public Archive.",
+                    "The stone hall erupted into joyous clapping and soft ululation echoing warmly off centuries-old coral arches.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch22",
+                number = 22,
+                title = "Opening the Doors",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Six weeks later, the renovated seafront reading room beside Mombasa Old Town threw open its carved cedar shutters to the public for the first time.",
+                    "Glass tables held the original star charts alongside sturdy spiral-bound copies students could touch freely, sketch from, and borrow without paying a shilling.",
+                    "Young apprentices leaned excitedly over colorful mangrove medicine drawings while retired captains pointed out reef passages their grandfathers had memorized from Rahma's rhyming stanzas.",
+                    "Leila watched from the doorway grinning widely as a ten-year-old girl traced the three flying swallows stamped on the free postcard bookmark.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch23",
+                number = 23,
+                title = "Letters from Four Harbors",
+                estimatedMinutes = 6,
+                paragraphs = listOf(
+                    "Postcards and parcels soon arrived along the monsoon line: a fresh weaving sample from Pemba's cooperative, a pressed baobab leaf sent by Captain Musa's granddaughter in Kilwa, and a framed copy of the star map sent by Omar in Malindi.",
+                    "Aisha cataloged every letter into a bright new ledger titled Volume Seven—proving the archive wasn't a dead monument sealed under glass, but a living conversation adding new chapters every season.",
+                    "Even Captain Idris visited on Friday afternoons to sit beneath the spinning ceiling fan, teaching local schoolboys how to read latitude straight off a brass pointer.",
+                    "The harbor felt wider somehow, as though old walls had quietly unfolded into bridges.",
+                ),
+            ),
+            NovelChapter(
+                id = "monsoon_ch24",
+                number = 24,
+                title = "When the Wind Turns Again",
+                estimatedMinutes = 7,
+                paragraphs = listOf(
+                    "At the turning of the next kaskazi wind, Zainab, Leila, and Aisha carried three thermoses of cardamom tea down to the quiet coral steps where the rusted crate had surfaced after the cyclone.",
+                    "Evening water glowed coppery gold between dhows swaying softly at anchor. The restored astrolabe rested now safely at the reading room center, yet Zainab still carried the tiny paper slip inscribed with its four harbor names.",
+                    "'Think we should ever hide another box?' Aisha teased, tossing a mango pit gently into the tide.",
+                    "Zainab shook her head, smiling as the first evening lanterns blinked bright across the harbor wall. 'No need,' she answered softly. 'Next time, we just print enough copies for the whole coast.'",
+                ),
+            ),
+        ),
+    )
+}

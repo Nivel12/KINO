@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened global helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isHttpsUrl(url, maxLen) {
+      return url is string && url.size() >= 10 && url.size() <= maxLen && url.matches('^https://[^\\s]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'nehemiahlevi8@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidGenreList(genres) {
+      return genres is list && genres.size() >= 1 && genres.size() <= 6 && genres[0] is string;
+    }
+
+    // --- Schema validation blueprints ---
+    function isValidCatalogVideo(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.director is string && data.director.size() >= 2 && data.director.size() <= 100 &&
+        data.synopsis is string && data.synopsis.size() >= 10 && data.synopsis.size() <= 2000 &&
+        isHttpsUrl(data.streamUrl, 600) &&
+        (!('downloadUrl' in data) || data.downloadUrl == null || data.downloadUrl == '' || isHttpsUrl(data.downloadUrl, 600)) &&
+        (!('posterUrl' in data) || data.posterUrl == null || data.posterUrl == '' || isHttpsUrl(data.posterUrl, 600)) &&
+        isValidGenreList(data.genres) &&
+        data.year is int && data.year >= 1900 && data.year <= 2100 &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 600 &&
+        data.maturityRating in ['G', 'PG', 'PG-13', '16+', '18+'] &&
+        data.allowOffline is bool &&
+        data.published is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCatalogNovel(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.author is string && data.author.size() >= 2 && data.author.size() <= 100 &&
+        data.synopsis is string && data.synopsis.size() >= 10 && data.synopsis.size() <= 2000 &&
+        (!('coverUrl' in data) || data.coverUrl == null || data.coverUrl == '' || isHttpsUrl(data.coverUrl, 600)) &&
+        isValidGenreList(data.genres) &&
+        data.year is int && data.year >= 1900 && data.year <= 2100 &&
+        data.published is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNovelChapter(data) {
+      return isValidId(data.novelId) &&
+        data.number is int && data.number >= 1 && data.number <= 500 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.body is string && data.body.size() >= 20 && data.body.size() <= 60000 &&
+        data.estimatedMinutes is int && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 180 &&
+        data.published is bool &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.movieId is string && data.movieId.size() >= 1 && data.movieId.size() <= 128 &&
+        data.movieTitle is string && data.movieTitle.size() >= 1 && data.movieTitle.size() <= 140 &&
+        data.eventType in ['view', 'buffer', 'error'] &&
+        data.detail is string && data.detail.size() <= 240 &&
+        data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 86400000 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWatchParty(data) {
+      return data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+        data.movieId is string && data.movieId.size() >= 1 && data.movieId.size() <= 128 &&
+        data.movieTitle is string && data.movieTitle.size() >= 1 && data.movieTitle.size() <= 140 &&
+        data.positionMs is int && data.positionMs >= 0 && data.positionMs <= 86400000 &&
+        data.playing is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPartyMessage(data) {
+      return isValidId(data.roomCode) &&
+        data.senderUid is string && data.senderUid == request.auth.uid &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 240 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection rules ---
+
+    // Console-managed admin allowlist (no client writes)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Admin-managed cloud videos
+    match /catalog_videos/{videoId} {
+      allow get: if isSignedIn() && isValidId(videoId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isAdmin() &&
+        isValidId(videoId) &&
+        incoming().keys().hasAll(['title', 'director', 'synopsis', 'streamUrl', 'genres', 'year', 'durationMinutes', 'maturityRating', 'allowOffline', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'director', 'synopsis', 'streamUrl', 'downloadUrl', 'posterUrl', 'genres', 'year', 'durationMinutes', 'maturityRating', 'allowOffline', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        isValidCatalogVideo(incoming());
+
+      allow update: if isAdmin() &&
+        isValidId(videoId) &&
+        isValidCatalogVideo(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'director', 'synopsis', 'streamUrl', 'downloadUrl', 'posterUrl', 'genres', 'year', 'durationMinutes', 'maturityRating', 'allowOffline', 'published', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    // Admin-managed cloud novels
+    match /catalog_novels/{novelId} {
+      allow get: if isSignedIn() && isValidId(novelId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isAdmin() &&
+        isValidId(novelId) &&
+        incoming().keys().hasAll(['title', 'author', 'synopsis', 'genres', 'year', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'author', 'synopsis', 'coverUrl', 'genres', 'year', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        isValidCatalogNovel(incoming());
+
+      allow update: if isAdmin() &&
+        isValidId(novelId) &&
+        isValidCatalogNovel(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'synopsis', 'coverUrl', 'genres', 'year', 'published', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(novelId);
+
+      // Subcollection: chapters
+      match /chapters/{chapterId} {
+        allow get: if isSignedIn() && isValidId(novelId) && isValidId(chapterId) &&
+          (existing().published == true || isAdmin());
+        allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+        allow create: if isAdmin() &&
+          isValidId(novelId) &&
+          isValidId(chapterId) &&
+          exists(/databases/$(database)/documents/catalog_novels/$(novelId)) &&
+          incoming().novelId == novelId &&
+          incoming().keys().hasAll(['novelId', 'number', 'title', 'body', 'estimatedMinutes', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['novelId', 'number', 'title', 'body', 'estimatedMinutes', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+          incoming().createdBy == request.auth.uid &&
+          isValidNovelChapter(incoming());
+
+        allow update: if isAdmin() &&
+          isValidId(novelId) &&
+          isValidId(chapterId) &&
+          isValidNovelChapter(incoming()) &&
+          incoming().novelId == existing().novelId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['number', 'title', 'body', 'estimatedMinutes', 'published', 'updatedAt']);
+
+        allow delete: if isAdmin() && isValidId(novelId) && isValidId(chapterId);
+      }
+    }
+
+    // Append-only playback analytics (views, buffering, errors)
+    match /analytics_events/{eventId} {
+      allow get, list, delete: if isAdmin();
+      allow update: if false;
+
+      allow create: if isSignedIn() &&
+        isValidId(eventId) &&
+        incoming().keys().hasAll(['userId', 'movieId', 'movieTitle', 'eventType', 'detail', 'durationMs', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'movieId', 'movieTitle', 'eventType', 'detail', 'durationMs', 'createdAt']) &&
+        isValidAnalyticsEvent(incoming());
+    }
+
+    // Synced Watch Party rooms (host owns playback state; signed-in peers join by exact room code)
+    match /watch_parties/{roomCode} {
+      allow get: if isSignedIn() && isValidId(roomCode);
+      allow list: if isSignedIn() && (existing().hostUid == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(roomCode) &&
+        incoming().keys().hasAll(['hostUid', 'movieId', 'movieTitle', 'positionMs', 'playing', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['hostUid', 'movieId', 'movieTitle', 'positionMs', 'playing', 'createdAt', 'updatedAt']) &&
+        incoming().hostUid == request.auth.uid &&
+        isValidWatchParty(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(roomCode) &&
+        isValidWatchParty(incoming()) &&
+        (existing().hostUid == request.auth.uid || isAdmin()) &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['movieId', 'movieTitle', 'positionMs', 'playing', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(roomCode) && (existing().hostUid == request.auth.uid || isAdmin());
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomCode) && isValidId(messageId);
+        allow list: if isSignedIn() && existing().roomCode == roomCode;
+        allow update: if false;
+
+        allow create: if isSignedIn() &&
+          isValidId(roomCode) &&
+          isValidId(messageId) &&
+          incoming().roomCode == roomCode &&
+          incoming().keys().hasAll(['roomCode', 'senderUid', 'senderName', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['roomCode', 'senderUid', 'senderName', 'text', 'createdAt']) &&
+          isValidPartyMessage(incoming());
+
+        allow delete: if isSignedIn() && isValidId(roomCode) && isValidId(messageId) &&
+          (existing().senderUid == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}

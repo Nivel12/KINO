@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Allowlist entry granting administrator access to manage catalog and inspect analytics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the admin." },
+        "role": { "type": "string", "enum": ["admin"], "description": "Role label." },
+        "grantedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when admin access was granted." }
+      },
+      "required": ["userId", "role", "grantedAt"]
+    },
+    "CatalogVideo": {
+      "title": "CatalogVideo",
+      "description": "Admin-managed cloud video catalog item with strict HTTPS media URLs and offline download permission.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "director": { "type": "string" },
+        "synopsis": { "type": "string" },
+        "streamUrl": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "genres": { "type": "array" },
+        "year": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "maturityRating": { "type": "string", "enum": ["G", "PG", "PG-13", "16+", "18+"] },
+        "allowOffline": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "director", "synopsis", "streamUrl", "genres", "year", "durationMinutes", "maturityRating", "allowOffline", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CatalogNovel": {
+      "title": "CatalogNovel",
+      "description": "Admin-managed cloud novel metadata document.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "synopsis": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "genres": { "type": "array" },
+        "year": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "author", "synopsis", "genres", "year", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "NovelChapter": {
+      "title": "NovelChapter",
+      "description": "Individual chapter belonging to a cloud novel.",
+      "type": "object",
+      "properties": {
+        "novelId": { "type": "string" },
+        "number": { "type": "integer" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "estimatedMinutes": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["novelId", "number", "title", "body", "estimatedMinutes", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Append-only playback telemetry event for views, buffering, and playback errors.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "movieId": { "type": "string" },
+        "movieTitle": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["view", "buffer", "error"] },
+        "detail": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "movieId", "movieTitle", "eventType", "detail", "durationMs", "createdAt"]
+    },
+    "WatchPartyRoom": {
+      "title": "WatchPartyRoom",
+      "description": "Synced Watch Party room metadata and playback state.",
+      "type": "object",
+      "properties": {
+        "hostUid": { "type": "string" },
+        "movieId": { "type": "string" },
+        "movieTitle": { "type": "string" },
+        "positionMs": { "type": "integer" },
+        "playing": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostUid", "movieId", "movieTitle", "positionMs", "playing", "createdAt", "updatedAt"]
+    },
+    "WatchPartyMessageDoc": {
+      "title": "WatchPartyMessageDoc",
+      "description": "Moderated chat message inside a synced Watch Party room.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomCode", "senderUid", "senderName", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Console-managed admin role records."
+    },
+    "/catalog_videos/{videoId}": {
+      "schema": { "$ref": "#/entities/CatalogVideo" },
+      "description": "Admin-managed cloud videos."
+    },
+    "/catalog_novels/{novelId}": {
+      "schema": { "$ref": "#/entities/CatalogNovel" },
+      "description": "Admin-managed cloud novels."
+    },
+    "/catalog_novels/{novelId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/NovelChapter" },
+      "description": "Chapters for each cloud novel."
+    },
+    "/analytics_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Append-only playback analytics events."
+    },
+    "/watch_parties/{roomCode}": {
+      "schema": { "$ref": "#/entities/WatchPartyRoom" },
+      "description": "Synced Watch Party room states."
+    },
+    "/watch_parties/{roomCode}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/WatchPartyMessageDoc" },
+      "description": "Watch Party chat messages."
+    }
+  }
+}

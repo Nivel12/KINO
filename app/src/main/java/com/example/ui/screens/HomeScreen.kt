@@ -29,8 +29,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +78,8 @@ fun HomeScreen(
     onOpenDiscover: () -> Unit,
     onOpenPreferences: () -> Unit,
     onOpenTastePicker: () -> Unit,
+    onSurpriseMe: () -> Unit = {},
+    onPreviewMovie: (Movie) -> Unit = {},
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -197,6 +202,81 @@ fun HomeScreen(
                             onClick = { onMovieClick(rec.movie.id) },
                             onPlayClick = { onPlayMovie(rec.movie.id) },
                         )
+                    }
+                }
+            }
+
+            if (state.popularThisWeek.isNotEmpty()) {
+                item(key = "popular_this_week") {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SectionHeader(
+                        title = stringResource(R.string.section_popular_week),
+                        subtitle = "${state.popularThisWeek.size} picks",
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.testTag("popular_week_carousel"),
+                    ) {
+                        items(state.popularThisWeek, key = { "pop_${it.id}" }) { movie ->
+                            PosterCard(
+                                movie = movie,
+                                isSaved = state.isSaved(movie.id),
+                                progress = state.progressFor(movie.id),
+                                onClick = { onMovieClick(movie.id) },
+                                onLongClick = { onPreviewMovie(movie) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (state.trendingFilms.isNotEmpty()) {
+                item(key = "trending_now") {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SectionHeader(
+                        title = stringResource(R.string.section_trending),
+                        subtitle = "${state.trendingFilms.size} films",
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.testTag("trending_carousel"),
+                    ) {
+                        items(state.trendingFilms, key = { "trend_${it.id}" }) { movie ->
+                            PosterCard(
+                                movie = movie,
+                                isSaved = state.isSaved(movie.id),
+                                progress = state.progressFor(movie.id),
+                                onClick = { onMovieClick(movie.id) },
+                                onLongClick = { onPreviewMovie(movie) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (state.newReleases.isNotEmpty()) {
+                item(key = "new_releases") {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SectionHeader(
+                        title = stringResource(R.string.section_new_releases),
+                        subtitle = "${state.newReleases.size} titles",
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.testTag("new_releases_carousel"),
+                    ) {
+                        items(state.newReleases, key = { "new_${it.id}" }) { movie ->
+                            QuickReelCard(
+                                movie = movie,
+                                onClick = { onMovieClick(movie.id) },
+                            )
+                        }
                     }
                 }
             }
@@ -366,7 +446,55 @@ fun HomeScreen(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (state.settings.dataSaverEnabled) {
+                        Surface(
+                            onClick = onOpenPreferences,
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.65f),
+                            ),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("home_data_saver_badge"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DataSaverOn,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.badge_data_saver),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        letterSpacing = 0.8.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                    color = MaterialTheme.colorScheme.secondary,
+                                )
+                            }
+                        }
+                    }
+                    IconButton(
+                        onClick = onSurpriseMe,
+                        modifier = Modifier.testTag("home_surprise_me_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Casino,
+                            contentDescription = stringResource(R.string.action_surprise_me),
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
                     IconButton(
                         onClick = onOpenDiscover,
                         modifier = Modifier.testTag("home_search_button"),

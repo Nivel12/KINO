@@ -11,6 +11,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -35,6 +39,9 @@ fun MovieArtwork(
 ) {
     val localRes = if (useBackdrop) movie.backdropRes ?: movie.posterRes else movie.posterRes ?: movie.backdropRes
     val inspectionMode = LocalInspectionMode.current
+    var isLoading by remember(movie.id, localRes, movie.artworkUrl) {
+        mutableStateOf(!inspectionMode && (localRes != null || movie.artworkUrl != null))
+    }
 
     Box(
         modifier = modifier.background(
@@ -50,11 +57,15 @@ fun MovieArtwork(
                 contentDescription = contentDescription,
                 placeholder = previewPainter,
                 error = previewPainter,
+                onSuccess = { isLoading = false },
+                onError = { isLoading = false },
                 contentScale = contentScale,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (isLoading) {
+                ShimmerBox(modifier = Modifier.fillMaxSize())
+            }
         } else {
-            // Subtle atmospheric emblem underneath network art while loading or offline
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -92,9 +103,14 @@ fun MovieArtwork(
                 AsyncImage(
                     model = movie.artworkUrl,
                     contentDescription = contentDescription,
+                    onSuccess = { isLoading = false },
+                    onError = { isLoading = false },
                     contentScale = contentScale,
                     modifier = Modifier.fillMaxSize(),
                 )
+                if (isLoading) {
+                    ShimmerBox(modifier = Modifier.fillMaxSize())
+                }
             }
         }
     }

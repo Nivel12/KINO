@@ -6,9 +6,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +50,13 @@ enum class KinoNavTab(
         selectedIcon = Icons.Rounded.Explore,
         unselectedIcon = Icons.Outlined.Explore,
         testTag = "nav_discover",
+    ),
+    NOVELS(
+        route = KinoRoutes.NOVELS,
+        labelRes = R.string.nav_novels,
+        selectedIcon = Icons.Rounded.MenuBook,
+        unselectedIcon = Icons.Outlined.MenuBook,
+        testTag = "nav_novels",
     ),
     WATCHLIST(
         route = KinoRoutes.WATCHLIST,

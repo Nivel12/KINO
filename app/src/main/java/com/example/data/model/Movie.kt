@@ -43,9 +43,28 @@ data class Movie(
     val gradientEnd: Color = Color(0xFF0D0F16),
     val isSpotlight: Boolean = false,
     val isOpenCinemaOriginal: Boolean = false,
+    val isTrending: Boolean = false,
+    val isNewRelease: Boolean = false,
+    val introStartMs: Long = 0L,
+    val introEndMs: Long = 0L,
+    val allowOfflineDownload: Boolean = false,
+    val downloadUrl: String? = null,
+    val estimatedSizeMb: Int = 0,
+    val isPopularThisWeek: Boolean = false,
 ) {
     val allStreamUrls: List<String>
         get() = listOf(videoUrl) + fallbackUrls.filter { it.isNotBlank() && it != videoUrl }
+
+    fun isInIntroWindow(positionMs: Long): Boolean =
+        introEndMs > introStartMs && positionMs in introStartMs until introEndMs
+
+    fun downloadableUrl(): String? {
+        if (!allowOfflineDownload) return null
+        val explicit = downloadUrl?.takeIf { it.isNotBlank() && it.contains(".mp4", ignoreCase = true) }
+        if (explicit != null) return explicit
+        return allStreamUrls.firstOrNull { it.contains(".mp4", ignoreCase = true) }
+    }
+
     val formattedRuntime: String
         get() {
             val totalSeconds = durationMs / 1000L
@@ -63,6 +82,47 @@ data class Movie(
         get() = genres.firstOrNull()?.label ?: "Film"
 }
 
+enum class MovieReaction(val code: Int) {
+    NONE(0),
+    LIKE(1),
+    DISLIKE(-1);
+
+    companion object {
+        fun fromCode(code: Int): MovieReaction = entries.firstOrNull { it.code == code } ?: NONE
+    }
+}
+
+enum class AppLanguage(val tag: String, val label: String) {
+    SYSTEM("", "System"),
+    ENGLISH("en", "English"),
+    KISWAHILI("sw", "Kiswahili"),
+}
+
+@Immutable
+data class TitleRequest(
+    val id: String,
+    val title: String,
+    val mediaType: String, // "Movie" or "Novel"
+    val note: String,
+    val createdAtMs: Long,
+)
+
+@Immutable
+data class DownloadedVideoInfo(
+    val movieId: String,
+    val filePath: String,
+    val sizeBytes: Long,
+    val downloadedAtMs: Long,
+)
+
+@Immutable
+data class VideoDownloadProgress(
+    val movieId: String,
+    val percent: Int, // 0..100
+    val isDownloading: Boolean,
+    val error: String? = null,
+)
+
 @Immutable
 data class WatchProgress(
     val movieId: String,
@@ -76,3 +136,4 @@ data class WatchProgress(
     val isCompleted: Boolean
         get() = fraction >= 0.92f
 }
+

@@ -41,6 +41,7 @@ object RecommendationEngine {
         progressList: List<WatchProgress>,
         watchlistIds: Set<String>,
         limit: Int = 6,
+        reactionsByMovieId: Map<String, MovieReaction> = emptyMap(),
     ): List<RecommendedMovie> {
         val activePreferred = preferredGenres.filter { it != Genre.ALL }.toSet()
         val movieById = catalog.associateBy { it.id }
@@ -54,8 +55,11 @@ object RecommendationEngine {
             }
 
         val savedMovies = watchlistIds.mapNotNull { movieById[it] }
+        val likedIds = reactionsByMovieId.filterValues { it == MovieReaction.LIKE }.keys
+        val dislikedIds = reactionsByMovieId.filterValues { it == MovieReaction.DISLIKE }.keys
         val completedIds = watchedHistory.filter { it.second.isCompleted }.map { it.first.id }.toSet()
-        val isColdStart = activePreferred.isEmpty() && watchedHistory.isEmpty() && savedMovies.isEmpty()
+        val isColdStart = activePreferred.isEmpty() && watchedHistory.isEmpty() &&
+            savedMovies.isEmpty() && likedIds.isEmpty() && dislikedIds.isEmpty()
 
         // Cold-start fallback: highest-rated curated films
         if (isColdStart) {
@@ -111,12 +115,31 @@ object RecommendationEngine {
             studioAffinity[saved.studio] = (studioAffinity[saved.studio] ?: 0.0) + 0.3
         }
 
+        // Thumbs up boosts affinity; thumbs down lowers affinity
+        likedIds.mapNotNull { movieById[it] }.forEach { liked ->
+            liked.genres.forEach { genre ->
+                if (genre != Genre.ALL) {
+                    savedGenreAffinity[genre] = (savedGenreAffinity[genre] ?: 0.0) + 2.2
+                }
+            }
+            val existingDir = directorAffinity[liked.director]
+            directorAffinity[liked.director] = ((existingDir?.first ?: 0.0) + 1.5) to liked
+        }
+        val dislikedGenrePenalty = mutableMapOf<Genre, Double>()
+        dislikedIds.mapNotNull { movieById[it] }.forEach { disliked ->
+            disliked.genres.forEach { genre ->
+                if (genre != Genre.ALL) {
+                    dislikedGenrePenalty[genre] = (dislikedGenrePenalty[genre] ?: 0.0) + 1.2
+                }
+            }
+        }
+
         val candidates = catalog.mapNotNull { movie ->
             val isCompleted = movie.id in completedIds
             val inProgress = progressById[movie.id]?.let { !it.isCompleted && it.positionMs > 1_000L } == true
 
-            // Avoid recommending films the user is actively mid-way through (they live in Continue Watching)
-            if (inProgress) return@mapNotNull null
+            // Skip actively mid-way films (they live in Continue Watching) and explicitly disliked films
+            if (inProgress || movie.id in dislikedIds) return@mapNotNull null
 
             val matchedPreferred = movie.genres.filter { it in activePreferred }
             val matchedWatchedGenres = movie.genres.filter { (watchedGenreAffinity[it] ?: 0.0) > 0.0 }
@@ -132,6 +155,7 @@ object RecommendationEngine {
             movie.genres.forEach { genre ->
                 score += watchedGenreAffinity[genre] ?: 0.0
                 score += savedGenreAffinity[genre] ?: 0.0
+                score -= dislikedGenrePenalty[genre] ?: 0.0
             }
 
             val dirEntry = directorAffinity[movie.director]
