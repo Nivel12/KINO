@@ -3,10 +3,13 @@ package com.example.ui.screens
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -40,6 +43,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.OfflinePin
 import androidx.compose.material.icons.rounded.Pause
@@ -149,6 +153,7 @@ fun ReaderScreen(
     settings: PlaybackSettings,
     onBack: () -> Unit,
     onToggleBookmark: (chapterIndex: Int) -> Unit,
+    onExportToDevice: (Uri) -> Unit = {},
     onSaveProgress: (chapterIndex: Int, scrollOffset: Int) -> Unit,
     onSetFontSize: (Float) -> Unit,
     onSetReaderTheme: (ReaderTheme) -> Unit,
@@ -159,6 +164,11 @@ fun ReaderScreen(
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val exportTxtLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        if (uri != null) onExportToDevice(uri)
+    }
 
     val safeInitial = initialChapterIndex.coerceIn(0, (novel.chapterCount - 1).coerceAtLeast(0))
     var currentChapterIndex by remember(novel.id, safeInitial) { mutableIntStateOf(safeInitial) }
@@ -519,6 +529,16 @@ fun ReaderScreen(
                                     if (bookmarked) R.string.reader_bookmark_remove else R.string.reader_bookmark_add,
                                 ),
                                 tint = if (bookmarked) palette.accent else palette.text,
+                            )
+                        }
+                        IconButton(
+                            onClick = { exportTxtLauncher.launch(novel.suggestedFileName()) },
+                            modifier = Modifier.testTag("reader_download_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.FileDownload,
+                                contentDescription = stringResource(R.string.novel_export_txt),
+                                tint = palette.text,
                             )
                         }
                         IconButton(

@@ -19,11 +19,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.OfflinePin
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.Movie
+import com.example.data.model.VideoDownloadProgress
 import com.example.util.ShareHelper
 
 /**
@@ -57,9 +61,11 @@ fun MoviePreviewSheet(
     movie: Movie,
     isSaved: Boolean,
     isOfflineDownloaded: Boolean,
+    downloadProgress: VideoDownloadProgress? = null,
     onDismiss: () -> Unit,
     onPlay: () -> Unit,
     onToggleSave: () -> Unit,
+    onDownloadClick: () -> Unit = {},
     onOpenDetails: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -158,6 +164,49 @@ fun MoviePreviewSheet(
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.action_watch_now))
+            }
+
+            if (movie.allowOfflineDownload) {
+                val isDownloading = downloadProgress?.isDownloading == true
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = onDownloadClick,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isOfflineDownloaded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("preview_download_button"),
+                ) {
+                    if (isDownloading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("${stringResource(R.string.action_downloading)} ${downloadProgress?.percent ?: 0}%")
+                    } else {
+                        Icon(
+                            imageVector = if (isOfflineDownloaded) Icons.Rounded.OfflinePin else Icons.Rounded.DownloadForOffline,
+                            contentDescription = null,
+                            tint = if (isOfflineDownloaded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isOfflineDownloaded) {
+                                stringResource(R.string.action_downloaded)
+                            } else {
+                                stringResource(R.string.movie_download_label, movie.estimatedSizeMb)
+                            },
+                            color = if (isOfflineDownloaded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))

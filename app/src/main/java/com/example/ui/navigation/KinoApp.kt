@@ -199,6 +199,14 @@ fun KinoApp(
                                     onNovelClick = { id -> navController.navigate(KinoRoutes.novelDetail(id)) },
                                     onContinueReading = { id, ch -> navController.navigate(KinoRoutes.reader(id, ch)) },
                                     onSearchFreeLibrary = viewModel::searchFreeLibrary,
+                                    onSelectFreeSource = viewModel::selectFreeLibrarySource,
+                                    onSelectFreeTopic = viewModel::selectFreeLibraryTopic,
+                                    onLoadMoreFreeLibrary = viewModel::loadMoreFreeLibrary,
+                                    onImportLocalEbook = { uri ->
+                                        viewModel.importLocalEbook(uri) { novelId ->
+                                            navController.navigate(KinoRoutes.novelDetail(novelId))
+                                        }
+                                    },
                                     onOpenFreeBook = { item ->
                                         viewModel.openOrDownloadFreeBook(item) { novelId ->
                                             navController.navigate(KinoRoutes.novelDetail(novelId))
@@ -244,6 +252,7 @@ fun KinoApp(
                                     onToggleReaction = { target -> viewModel.toggleMovieReaction(movie.id, target) },
                                     onDownloadClick = { viewModel.downloadMovie(movie) },
                                     onRemoveDownload = { viewModel.cancelOrRemoveDownload(movie.id) },
+                                    onExportToDevice = { uri -> viewModel.exportMovieToUri(movie, uri) },
                                     onOpenWatchParty = { navController.navigate(KinoRoutes.watchParty(movie.id)) },
                                     onOpenRelated = { relId -> navController.navigate(KinoRoutes.detail(relId)) },
                                 )
@@ -353,6 +362,7 @@ fun KinoApp(
                                         navController.navigate(KinoRoutes.reader(novel.id, chIdx))
                                     },
                                     onToggleOffline = { viewModel.toggleNovelOffline(novel) },
+                                    onExportToDevice = { uri -> viewModel.exportNovelToUri(novel, uri) },
                                     onRemoveBookmark = viewModel::removeBookmark,
                                 )
                             }
@@ -381,6 +391,7 @@ fun KinoApp(
                                     settings = state.settings,
                                     onBack = { navController.popBackStack() },
                                     onToggleBookmark = { idx -> viewModel.toggleNovelBookmark(novel, idx) },
+                                    onExportToDevice = { uri -> viewModel.exportNovelToUri(novel, uri) },
                                     onSaveProgress = { chIdx, scroll ->
                                         viewModel.saveReadingProgress(novel.id, chIdx, scroll, novel.chapterCount)
                                     },
@@ -439,9 +450,17 @@ fun KinoApp(
                     movie = preview,
                     isSaved = state.isSaved(preview.id),
                     isOfflineDownloaded = state.isDownloaded(preview.id),
+                    downloadProgress = state.downloadProgressFor(preview.id),
                     onDismiss = { viewModel.showPreview(null) },
                     onPlay = { navController.navigate(KinoRoutes.player(preview.id)) },
                     onToggleSave = { viewModel.toggleWatchlist(preview.id) },
+                    onDownloadClick = {
+                        if (state.isDownloaded(preview.id) || state.downloadProgressFor(preview.id)?.isDownloading == true) {
+                            viewModel.cancelOrRemoveDownload(preview.id)
+                        } else {
+                            viewModel.downloadMovie(preview)
+                        }
+                    },
                     onOpenDetails = { navController.navigate(KinoRoutes.detail(preview.id)) },
                 )
             }

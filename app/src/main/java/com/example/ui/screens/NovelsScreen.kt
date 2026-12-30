@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +35,7 @@ import androidx.compose.material.icons.rounded.OfflinePin
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.Novel
 import com.example.data.model.NovelGenre
+import com.example.data.remote.FreeBookSource
+import com.example.data.remote.FreeBookTopic
 import com.example.data.remote.FreeEbookItem
 import com.example.ui.components.NovelCoverArt
 import com.example.ui.components.SectionHeader
@@ -76,12 +82,21 @@ fun NovelsScreen(
     onNovelClick: (String) -> Unit,
     onContinueReading: (novelId: String, chapterIndex: Int) -> Unit,
     onSearchFreeLibrary: (String) -> Unit,
+    onSelectFreeSource: (FreeBookSource) -> Unit,
+    onSelectFreeTopic: (FreeBookTopic) -> Unit,
+    onLoadMoreFreeLibrary: () -> Unit,
+    onImportLocalEbook: (Uri) -> Unit,
     onOpenFreeBook: (FreeEbookItem) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
     val isBrowsingDefault = state.novelSearchQuery.isBlank() && state.selectedNovelGenre == NovelGenre.ALL
+    val importTxtLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) onImportLocalEbook(uri)
+    }
 
     Column(
         modifier = modifier
@@ -339,48 +354,46 @@ fun NovelsScreen(
                     }
                 }
 
-                if (state.freeLibraryItems.isNotEmpty()) {
+                if (state.freeLibraryItems.isNotEmpty() || state.isSearchingFreeLibrary) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "free_library_section") {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Public,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.free_library_title),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onBackground,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(R.string.free_library_subtitle),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.Rounded.Public,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.free_library_title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.free_library_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
                                 OutlinedButton(
                                     enabled = !state.isSearchingFreeLibrary,
                                     onClick = { onSearchFreeLibrary(state.novelSearchQuery) },
                                     shape = RoundedCornerShape(10.dp),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     modifier = Modifier
+                                        .weight(1f)
                                         .height(48.dp)
                                         .testTag("free_library_search_button"),
                                 ) {
@@ -391,12 +404,112 @@ fun NovelsScreen(
                                             color = MaterialTheme.colorScheme.secondary,
                                         )
                                     } else {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Search,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
                                         Text(
                                             text = stringResource(R.string.free_library_search_btn),
                                             style = MaterialTheme.typography.labelMedium,
                                             maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
+                                }
+                                OutlinedButton(
+                                    enabled = !state.isImportingLocalBook,
+                                    onClick = { importTxtLauncher.launch(arrayOf("text/plain")) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("free_library_import_button"),
+                                ) {
+                                    if (state.isImportingLocalBook) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Rounded.UploadFile,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.free_library_import_btn),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                val sources = listOf(
+                                    FreeBookSource.GUTENBERG to R.string.free_library_source_gutenberg,
+                                    FreeBookSource.OPEN_LIBRARY to R.string.free_library_source_open_library,
+                                )
+                                sources.forEach { (source, labelRes) ->
+                                    val selected = state.freeLibrarySource == source
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = { onSelectFreeSource(source) },
+                                        label = {
+                                            Text(
+                                                text = stringResource(labelRes),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                maxLines = 1,
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            selectedContainerColor = MaterialTheme.colorScheme.secondary,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondary,
+                                        ),
+                                        border = if (selected) null else BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        modifier = Modifier.testTag("free_source_chip_${source.name.lowercase()}"),
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                items(FreeBookTopic.entries, key = { "topic_${it.name}" }) { topic ->
+                                    val selected = state.freeLibraryTopic == topic
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = { onSelectFreeTopic(topic) },
+                                        label = {
+                                            Text(
+                                                text = topic.label,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                maxLines = 1,
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        ),
+                                        border = if (selected) null else BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        modifier = Modifier.testTag("free_topic_chip_${topic.name.lowercase()}"),
+                                    )
                                 }
                             }
                             if (state.freeLibraryNotice != null) {
@@ -409,13 +522,21 @@ fun NovelsScreen(
                             }
                             Spacer(modifier = Modifier.height(10.dp))
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(state.freeLibraryItems, key = { "free_${it.pgId}" }) { item ->
+                                items(state.freeLibraryItems, key = { "free_${it.novelId}" }) { item ->
                                     FreeClassicCard(
                                         item = item,
                                         isCached = state.allNovels.any { it.id == item.novelId },
                                         isDownloading = item.novelId in state.downloadingFreeBookIds,
                                         onClick = { onOpenFreeBook(item) },
                                     )
+                                }
+                                if (state.freeLibraryNextPageToken != null) {
+                                    item(key = "free_load_more_card") {
+                                        LoadMoreFreeBooksCard(
+                                            isLoading = state.isLoadingMoreFreeLibrary,
+                                            onClick = onLoadMoreFreeLibrary,
+                                        )
+                                    }
                                 }
                             }
                             Spacer(modifier = Modifier.height(10.dp))
@@ -589,7 +710,7 @@ private fun FreeClassicCard(
         ),
         modifier = Modifier
             .width(196.dp)
-            .testTag("free_classic_${item.pgId}"),
+            .testTag("free_classic_${item.novelId}"),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -612,7 +733,7 @@ private fun FreeClassicCard(
                     )
                 }
                 Text(
-                    text = item.genre.label,
+                    text = item.source.label,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -668,6 +789,54 @@ private fun FreeClassicCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoadMoreFreeBooksCard(
+    isLoading: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = !isLoading,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .width(136.dp)
+            .height(166.dp)
+            .testTag("free_library_load_more_button"),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Public,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.free_library_load_more),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }

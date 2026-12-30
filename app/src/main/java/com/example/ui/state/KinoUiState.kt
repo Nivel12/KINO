@@ -15,6 +15,8 @@ import com.example.data.model.TasteProfile
 import com.example.data.model.TitleRequest
 import com.example.data.model.VideoDownloadProgress
 import com.example.data.model.WatchProgress
+import com.example.data.remote.FreeBookSource
+import com.example.data.remote.FreeBookTopic
 import com.example.data.remote.FreeEbookItem
 
 @Immutable
@@ -79,10 +81,15 @@ data class KinoUiState(
     val readingProgressByNovelId: Map<String, ReadingProgress> = emptyMap(),
     val continueReading: List<ContinueReadingItem> = emptyList(),
     val novelBookmarks: List<NovelBookmark> = emptyList(),
-    // Free Ebooks (Project Gutenberg / Gutendex)
+    // Free Ebooks (Project Gutenberg, Open Library & local .txt import)
+    val freeLibrarySource: FreeBookSource = FreeBookSource.GUTENBERG,
+    val freeLibraryTopic: FreeBookTopic = FreeBookTopic.POPULAR,
     val freeLibraryItems: List<FreeEbookItem> = emptyList(),
+    val freeLibraryNextPageToken: String? = null,
     val downloadingFreeBookIds: Set<String> = emptySet(),
     val isSearchingFreeLibrary: Boolean = false,
+    val isLoadingMoreFreeLibrary: Boolean = false,
+    val isImportingLocalBook: Boolean = false,
     val freeLibraryNotice: String? = null,
     // Phase 3: Engagement
     val reactionsByMovieId: Map<String, MovieReaction> = emptyMap(),

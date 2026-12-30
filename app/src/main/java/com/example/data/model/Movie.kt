@@ -58,11 +58,27 @@ data class Movie(
     fun isInIntroWindow(positionMs: Long): Boolean =
         introEndMs > introStartMs && positionMs in introStartMs until introEndMs
 
-    fun downloadableUrl(): String? {
-        if (!allowOfflineDownload) return null
-        val explicit = downloadUrl?.takeIf { it.isNotBlank() && it.contains(".mp4", ignoreCase = true) }
-        if (explicit != null) return explicit
-        return allStreamUrls.firstOrNull { it.contains(".mp4", ignoreCase = true) }
+    fun downloadableUrl(): String? = allDownloadableUrls().firstOrNull()
+
+    fun allDownloadableUrls(): List<String> {
+        if (!allowOfflineDownload) return emptyList()
+        val ordered = mutableListOf<String>()
+        downloadUrl?.takeIf { it.isNotBlank() && it.contains(".mp4", ignoreCase = true) }?.let {
+            ordered.add(it)
+        }
+        allStreamUrls.filter { it.contains(".mp4", ignoreCase = true) }.forEach { url ->
+            if (url !in ordered) ordered.add(url)
+        }
+        return ordered
+    }
+
+    fun suggestedFileName(): String {
+        val slug = title.lowercase()
+            .replace(Regex("""[^a-z0-9]+"""), "_")
+            .trim('_')
+            .take(48)
+            .ifBlank { id }
+        return "$slug.mp4"
     }
 
     val formattedRuntime: String

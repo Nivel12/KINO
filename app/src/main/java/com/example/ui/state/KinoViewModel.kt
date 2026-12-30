@@ -1,6 +1,7 @@
 package com.example.ui.state
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.KinoDatabase
@@ -20,8 +21,11 @@ import com.example.data.model.RecommendationEngine
 import com.example.data.model.TitleRequest
 import com.example.data.model.VideoDownloadProgress
 import com.example.data.model.WatchProgress
+import com.example.data.remote.FreeBookSource
+import com.example.data.remote.FreeBookTopic
 import com.example.data.remote.FreeEbookItem
 import com.example.data.remote.FreeLibraryService
+import com.example.data.remote.OpenLibraryService
 import com.example.data.repository.KinoRepository
 import com.example.util.NotificationHelper
 import kotlinx.coroutines.Job
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private data class NovelUserSnapshot(
@@ -66,17 +71,27 @@ private data class SheetFlags(
     val showRequestTitle: Boolean,
 )
 
+private data class FreeLibraryControls(
+    val source: FreeBookSource = FreeBookSource.GUTENBERG,
+    val topic: FreeBookTopic = FreeBookTopic.POPULAR,
+    val items: List<FreeEbookItem> = FreeLibraryService.curatedClassics,
+    val nextPageToken: String? = null,
+    val downloadingIds: Set<String> = emptySet(),
+    val isSearching: Boolean = false,
+    val isLoadingMore: Boolean = false,
+    val isImportingLocal: Boolean = false,
+    val notice: String? = null,
+)
+
 private data class FreeLibrarySnapshot(
     val cachedBooks: List<Novel>,
-    val items: List<FreeEbookItem>,
-    val downloadingIds: Set<String>,
-    val isSearching: Boolean,
-    val notice: String?,
+    val controls: FreeLibraryControls,
 )
 
 class KinoViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: KinoRepository
     private val downloadJobs = mutableMapOf<String, Job>()
+    private var freeLibraryFetchJob: Job? = null
 
     private val searchQueryFlow = MutableStateFlow("")
     private val selectedGenreFlow = MutableStateFlow(Genre.ALL)
@@ -86,10 +101,7 @@ class KinoViewModel(application: Application) : AndroidViewModel(application) {
     private val tastePickerSheetFlow = MutableStateFlow(false)
     private val requestSheetFlow = MutableStateFlow(false)
     private val previewMovieFlow = MutableStateFlow<Movie?>(null)
-    private val freeLibraryItemsFlow = MutableStateFlow<List<FreeEbookItem>>(FreeLibraryService.curatedClassics)
-    private val downloadingFreeBookIdsFlow = MutableStateFlow<Set<String>>(emptySet())
-    private val isSearchingFreeLibraryFlow = MutableStateFlow(false)
-    private val freeLibraryNoticeFlow = MutableStateFlow<String?>(null)
+    private val freeLibraryControlsFlow = MutableStateFlow(FreeLibraryControls())
 
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val events: SharedFlow<String> = _events.asSharedFlow()
@@ -163,12 +175,9 @@ class KinoViewModel(application: Application) : AndroidViewModel(application) {
 
         val freeLibraryFlow = combine(
             repository.cachedFreeBooks,
-            freeLibraryItemsFlow,
-            downloadingFreeBookIdsFlow,
-            isSearchingFreeLibraryFlow,
-            freeLibraryNoticeFlow,
-        ) { cached, items, downloading, searching, notice ->
-            FreeLibrarySnapshot(cached, items, downloading, searching, notice)
+            freeLibraryControlsFlow,
+        ) { cached, controls ->
+            FreeLibrarySnapshot(cached, controls)
         }
 
         uiState = combine(
@@ -267,10 +276,15 @@ class KinoViewModel(application: Application) : AndroidViewModel(application) {
                 readingProgressByNovelId = readingMap,
                 continueReading = continueReading,
                 novelBookmarks = novelData.bookmarks,
-                freeLibraryItems = freeLib.items,
-                downloadingFreeBookIds = freeLib.downloadingIds,
-                isSearchingFreeLibrary = freeLib.isSearching,
-                freeLibraryNotice = freeLib.notice,
+                freeLibrarySource = freeLib.controls.source,
+                freeLibraryTopic = freeLib.controls.topic,
+                freeLibraryItems = freeLib.controls.items,
+                freeLibraryNextPageToken = freeLib.controls.nextPageToken,
+                downloadingFreeBookIds = freeLib.controls.downloadingIds,
+                isSearchingFreeLibrary = freeLib.controls.isSearching,
+                isLoadingMoreFreeLibrary = freeLib.controls.isLoadingMore,
+                isImportingLocalBook = freeLib.controls.isImportingLocal,
+                freeLibraryNotice = freeLib.controls.notice,
                 reactionsByMovieId = engagement.reactions,
                 titleRequests = engagement.requests,
                 downloadedVideos = engagement.downloads,
@@ -306,24 +320,134 @@ class KinoViewModel(application: Application) : AndroidViewModel(application) {
 
     fun novelById(novelId: String): Novel? = repository.findNovel(novelId)
 
+    fun selectFreeLibrarySource(source: FreeBookSource) {
+        if (source == FreeBookSource.LOCAL) return
+        val current = freeLibraryControlsFlow.value
+        if (current.source == source) return
+        freeLibraryFetchJob?.cancel()
+        val defaults = when (source) {
+            FreeBookSource.OPEN_LIBRARY -> OpenLibraryService.curatedOpenLibraryBooks
+            else -> FreeLibraryService.curatedClassics
+        }
+        freeLibraryControlsFlow.update {
+            it.copy(
+                source = source,
+                items = defaults,
+                nextPageToken = null,
+                isSearching = false,
+                isLoadingMore = false,
+                notice = null,
+            )
+        }
+        val query = novelSearchQueryFlow.value
+        if (query.isNotBlank() || current.topic != FreeBookTopic.POPULAR) {
+            fetchFreeLibrary(source = source, query = query, topic = current.topic, pageToken = null, append = false)
+        }
+    }
+
+    fun selectFreeLibraryTopic(topic: FreeBookTopic) {
+        val current = freeLibraryControlsFlow.value
+        if (current.topic == topic && current.nextPageToken != null) return
+        freeLibraryControlsFlow.update { it.copy(topic = topic, notice = null, nextPageToken = null) }
+        fetchFreeLibrary(
+            source = current.source,
+            query = novelSearchQueryFlow.value,
+            topic = topic,
+            pageToken = null,
+            append = false,
+        )
+    }
+
     fun searchFreeLibrary(query: String) {
-        if (isSearchingFreeLibraryFlow.value) return
-        viewModelScope.launch {
-            isSearchingFreeLibraryFlow.value = true
-            freeLibraryNoticeFlow.value = null
-            val result = repository.searchFreeLibrary(query)
-            isSearchingFreeLibraryFlow.value = false
-            result.onSuccess { list ->
-                if (list.isEmpty()) {
-                    freeLibraryNoticeFlow.value = "No matching public-domain books found."
-                    _events.tryEmit("No Gutenberg matches for \"$query\"")
-                } else {
-                    freeLibraryItemsFlow.value = list
-                    _events.tryEmit("Found ${list.size} free Gutenberg books")
+        val current = freeLibraryControlsFlow.value
+        fetchFreeLibrary(
+            source = current.source,
+            query = query,
+            topic = current.topic,
+            pageToken = null,
+            append = false,
+        )
+    }
+
+    fun loadMoreFreeLibrary() {
+        val current = freeLibraryControlsFlow.value
+        val token = current.nextPageToken ?: return
+        if (current.isLoadingMore || current.isSearching) return
+        fetchFreeLibrary(
+            source = current.source,
+            query = novelSearchQueryFlow.value,
+            topic = current.topic,
+            pageToken = token,
+            append = true,
+        )
+    }
+
+    private fun fetchFreeLibrary(
+        source: FreeBookSource,
+        query: String,
+        topic: FreeBookTopic,
+        pageToken: String?,
+        append: Boolean,
+    ) {
+        freeLibraryFetchJob?.cancel()
+        freeLibraryFetchJob = viewModelScope.launch {
+            freeLibraryControlsFlow.update {
+                it.copy(
+                    isSearching = !append,
+                    isLoadingMore = append,
+                    notice = null,
+                )
+            }
+            val result = repository.browseFreeLibrary(
+                source = source,
+                query = query,
+                topic = topic,
+                pageToken = pageToken,
+            )
+            result.onSuccess { page ->
+                freeLibraryControlsFlow.update { prev ->
+                    if (append) {
+                        val merged = (prev.items + page.items).distinctBy { it.novelId }
+                        prev.copy(
+                            items = merged,
+                            nextPageToken = page.nextPageToken,
+                            isSearching = false,
+                            isLoadingMore = false,
+                            notice = if (page.items.isEmpty()) "No additional books on this page." else null,
+                        )
+                    } else if (page.items.isEmpty()) {
+                        prev.copy(
+                            nextPageToken = null,
+                            isSearching = false,
+                            isLoadingMore = false,
+                            notice = "No matching public-domain books found.",
+                        )
+                    } else {
+                        prev.copy(
+                            items = page.items,
+                            nextPageToken = page.nextPageToken,
+                            isSearching = false,
+                            isLoadingMore = false,
+                            notice = null,
+                        )
+                    }
+                }
+                if (page.items.isNotEmpty()) {
+                    val label = source.label
+                    _events.tryEmit(
+                        if (append) "Loaded ${page.items.size} more from $label"
+                        else "Found ${page.items.size} free $label books",
+                    )
                 }
             }.onFailure { err ->
                 val msg = "Offline or unreachable — showing curated classics."
-                freeLibraryNoticeFlow.value = msg
+                freeLibraryControlsFlow.update {
+                    it.copy(
+                        isSearching = false,
+                        isLoadingMore = false,
+                        notice = msg,
+                    )
+                }
                 _events.tryEmit(err.localizedMessage?.take(60) ?: msg)
             }
         }
@@ -335,16 +459,55 @@ class KinoViewModel(application: Application) : AndroidViewModel(application) {
             onReady(existing.id)
             return
         }
-        if (item.novelId in downloadingFreeBookIdsFlow.value) return
+        if (item.novelId in freeLibraryControlsFlow.value.downloadingIds) return
         viewModelScope.launch {
-            downloadingFreeBookIdsFlow.value = downloadingFreeBookIdsFlow.value + item.novelId
+            freeLibraryControlsFlow.update { it.copy(downloadingIds = it.downloadingIds + item.novelId) }
             val result = repository.downloadFreeEbook(item)
-            downloadingFreeBookIdsFlow.value = downloadingFreeBookIdsFlow.value - item.novelId
+            freeLibraryControlsFlow.update { it.copy(downloadingIds = it.downloadingIds - item.novelId) }
             result.onSuccess { novel ->
                 _events.tryEmit("Saved \"${novel.title}\" (${novel.chapterCount} ch) offline")
                 onReady(novel.id)
             }.onFailure { err ->
                 _events.tryEmit(err.localizedMessage ?: "Unable to download ebook")
+            }
+        }
+    }
+
+    fun importLocalEbook(uri: Uri, onReady: (String) -> Unit) {
+        if (freeLibraryControlsFlow.value.isImportingLocal) return
+        viewModelScope.launch {
+            freeLibraryControlsFlow.update { it.copy(isImportingLocal = true, notice = null) }
+            val result = repository.importLocalEbook(uri)
+            freeLibraryControlsFlow.update { it.copy(isImportingLocal = false) }
+            result.onSuccess { novel ->
+                _events.tryEmit("Imported \"${novel.title}\" (${novel.chapterCount} ch)")
+                onReady(novel.id)
+            }.onFailure { err ->
+                val msg = err.localizedMessage ?: "Unable to import text file"
+                freeLibraryControlsFlow.update { it.copy(notice = msg) }
+                _events.tryEmit(msg)
+            }
+        }
+    }
+
+    fun exportNovelToUri(novel: Novel, destinationUri: Uri) {
+        viewModelScope.launch {
+            val result = repository.exportNovelToUri(novel, destinationUri)
+            result.onSuccess {
+                _events.tryEmit("Saved \"${novel.suggestedFileName()}\" to your device")
+            }.onFailure { err ->
+                _events.tryEmit(err.localizedMessage ?: "Unable to export ebook")
+            }
+        }
+    }
+
+    fun exportMovieToUri(movie: Movie, destinationUri: Uri) {
+        viewModelScope.launch {
+            val result = repository.exportMovieToUri(movie, destinationUri)
+            result.onSuccess {
+                _events.tryEmit("Saved \"${movie.suggestedFileName()}\" to your device")
+            }.onFailure { err ->
+                _events.tryEmit(err.localizedMessage ?: "Unable to save video file")
             }
         }
     }

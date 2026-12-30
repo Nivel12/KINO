@@ -105,6 +105,15 @@ data class Novel(
             }
         }
     }
+
+    fun suggestedFileName(): String {
+        val slug = title.lowercase()
+            .replace(Regex("""[^a-z0-9]+"""), "_")
+            .trim('_')
+            .take(48)
+            .ifBlank { id }
+        return "$slug.txt"
+    }
 }
 
 @Immutable

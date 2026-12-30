@@ -172,10 +172,17 @@
     <string name="privacy_clear_data">Futa Data Yote Kwenye Simu</string>
     <string name="privacy_data_cleared">Historia na mipangilio imefutwa</string>
 
-    <string name="free_library_title">Vitabu vya Bure (Gutenberg)</string>
-    <string name="free_library_subtitle">Vitabu vya umma — pakua mara moja usome bila mtandao</string>
+    <string name="free_library_title">Maktaba ya Bure</string>
+    <string name="free_library_subtitle">Vitabu vya umma na faili zako za .txt — soma bila mtandao</string>
     <string name="free_library_search_btn">Tafuta Mtandaoni</string>
+    <string name="free_library_import_btn">Leta .TXT</string>
+    <string name="free_library_load_more">Pakia Zaidi</string>
+    <string name="free_library_source_gutenberg">Gutenberg</string>
+    <string name="free_library_source_open_library">Open Library</string>
     <string name="free_library_saved">Tayari Bila Mtandao</string>
     <string name="free_library_get">Pakua na Usome</string>
-    <string name="free_library_searching">Inatafuta Project Gutenberg…</string>
+    <string name="free_library_searching">Inatafuta maktaba ya umma…</string>
+    <string name="novel_export_txt">Hifadhi .TXT Kwenye Simu</string>
+    <string name="movie_export_mp4">Hifadhi MP4 Kwenye Simu</string>
+    <string name="movie_download_label">Pakua (%1$dMB)</string>
 </resources>

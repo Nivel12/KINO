@@ -245,12 +245,19 @@
     <string name="privacy_clear_data">Clear All On-Device Data</string>
     <string name="privacy_data_cleared">On-device history and preferences cleared</string>
 
-    <string name="free_library_title">Free Classics (Gutenberg)</string>
-    <string name="free_library_subtitle">Public-domain books — downloads once for offline reading</string>
+    <string name="free_library_title">Free Public Library</string>
+    <string name="free_library_subtitle">Public-domain books &amp; your own .txt files — read offline</string>
     <string name="free_library_search_btn">Search Online</string>
+    <string name="free_library_import_btn">Import .TXT</string>
+    <string name="free_library_load_more">Load More</string>
+    <string name="free_library_source_gutenberg">Gutenberg</string>
+    <string name="free_library_source_open_library">Open Library</string>
     <string name="free_library_saved">Offline Ready</string>
     <string name="free_library_get">Download &amp; Read</string>
-    <string name="free_library_searching">Searching Project Gutenberg…</string>
+    <string name="free_library_searching">Searching public library…</string>
+    <string name="novel_export_txt">Save .TXT to Device</string>
+    <string name="movie_export_mp4">Save MP4 to Device</string>
+    <string name="movie_download_label">Download (%1$dMB)</string>
 </resources>
 
 

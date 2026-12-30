@@ -18,6 +18,33 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 
+enum class FreeBookSource(val label: String) {
+    GUTENBERG("Gutenberg"),
+    OPEN_LIBRARY("Open Library"),
+    LOCAL("Imported"),
+}
+
+enum class FreeBookTopic(
+    val label: String,
+    val gutendexTopic: String,
+    val openLibraryQuery: String,
+) {
+    POPULAR("Popular", "", "classic novel public domain"),
+    ADVENTURE("Adventure", "adventure", "adventure novel"),
+    MYSTERY("Mystery", "mystery", "mystery detective"),
+    SCI_FI("Sci-Fi", "science fiction", "science fiction"),
+    CLASSICS("Classics", "fiction", "classic literature"),
+    AFRICA("Africa", "africa", "africa history literature"),
+    POETRY("Poetry", "poetry", "poetry anthology"),
+    HISTORY("History", "history", "world history"),
+}
+
+@Immutable
+data class FreeLibraryPage(
+    val items: List<FreeEbookItem>,
+    val nextPageToken: String? = null,
+)
+
 @Immutable
 data class FreeEbookItem(
     val pgId: Int,
@@ -28,8 +55,10 @@ data class FreeEbookItem(
     val chapterHint: String,
     val synopsis: String,
     val textUrl: String,
+    val source: FreeBookSource = FreeBookSource.GUTENBERG,
+    val customId: String? = null,
 ) {
-    val novelId: String get() = "pg_$pgId"
+    val novelId: String get() = customId?.takeIf { it.isNotBlank() } ?: "pg_$pgId"
 }
 
 object GutenbergChapterParser {
@@ -171,6 +200,30 @@ object GutenbergChapterParser {
         }
     }
 
+    fun parseLocalText(title: String, author: String, rawText: String): Novel {
+        val cleanTitle = title.trim().ifBlank { "Imported Book" }.take(100)
+        val cleanAuthor = author.trim().ifBlank { "Personal Import" }.take(80)
+        val slug = cleanTitle.lowercase(Locale.US)
+            .replace(Regex("""[^a-z0-9]+"""), "_")
+            .trim('_')
+            .take(28)
+            .ifBlank { "book" }
+        val hash = (rawText.hashCode() and 0xFFFF).toString(16)
+        val item = FreeEbookItem(
+            pgId = (cleanTitle.hashCode() and 0x7FFFFFFF).coerceAtLeast(300_000),
+            title = cleanTitle,
+            author = cleanAuthor,
+            genre = NovelGenre.CLASSICS,
+            year = 0,
+            chapterHint = "Imported",
+            synopsis = "Imported from your device for offline reading with bookmarks, themes, and Text-to-Speech.",
+            textUrl = "",
+            source = FreeBookSource.LOCAL,
+            customId = "local_${slug}_$hash",
+        )
+        return parseToNovel(item, rawText)
+    }
+
     private fun motifForGenre(genre: NovelGenre): CoverMotif = when (genre) {
         NovelGenre.SCI_FI -> CoverMotif.ORBIT
         NovelGenre.MYSTERY -> CoverMotif.LANTERN
@@ -185,7 +238,15 @@ object FreeLibraryService {
     private const val MAX_BYTES = 3_500_000 // 3.5 MB safety cap for mobile data & RAM
     private const val CONNECT_TIMEOUT_MS = 12_000
     private const val READ_TIMEOUT_MS = 20_000
-    private val ALLOWED_HOSTS = setOf("gutendex.com", "www.gutenberg.org", "gutenberg.org")
+    private val ALLOWED_HOSTS = setOf(
+        "gutendex.com",
+        "www.gutenberg.org",
+        "gutenberg.org",
+        "openlibrary.org",
+        "www.openlibrary.org",
+        "archive.org",
+        "www.archive.org",
+    )
 
     /** Instant, curated Project Gutenberg public-domain epics (20–117 chapters each). */
     val curatedClassics: List<FreeEbookItem> = listOf(
@@ -311,23 +372,39 @@ object FreeLibraryService {
         ),
     )
 
-    suspend fun searchGutendex(query: String): Result<List<FreeEbookItem>> = withContext(Dispatchers.IO) {
-        val trimmed = query.trim()
-        val encoded = URLEncoder.encode(trimmed, "UTF-8")
-        val endpoint = if (trimmed.isEmpty()) {
-            "$GUTENDEX_BASE?languages=en&copyright=false&sort=popular"
+    suspend fun searchGutendex(query: String): Result<List<FreeEbookItem>> =
+        browseGutendex(query = query, topic = FreeBookTopic.POPULAR, pageUrl = null)
+            .map { it.items }
+
+    suspend fun browseGutendex(
+        query: String,
+        topic: FreeBookTopic = FreeBookTopic.POPULAR,
+        pageUrl: String? = null,
+    ): Result<FreeLibraryPage> = withContext(Dispatchers.IO) {
+        val endpoint = if (!pageUrl.isNullOrBlank() && isAllowedUrl(pageUrl)) {
+            pageUrl
         } else {
-            "$GUTENDEX_BASE?languages=en&copyright=false&search=$encoded"
+            val params = mutableListOf("languages=en", "copyright=false", "sort=popular")
+            val trimmed = query.trim()
+            if (trimmed.isNotEmpty()) {
+                params.add("search=${URLEncoder.encode(trimmed, "UTF-8")}")
+            }
+            if (topic.gutendexTopic.isNotEmpty()) {
+                params.add("topic=${URLEncoder.encode(topic.gutendexTopic, "UTF-8")}")
+            }
+            "$GUTENDEX_BASE?${params.joinToString("&")}"
         }
         runCatching {
             val body = fetchAllowedHttpsString(endpoint)
-            parseGutendexResponse(body)
+            parseGutendexPage(body)
         }
     }
 
-    private fun parseGutendexResponse(jsonText: String): List<FreeEbookItem> {
+    private fun parseGutendexPage(jsonText: String): FreeLibraryPage {
         val root = JSONObject(jsonText)
-        val results = root.optJSONArray("results") ?: return emptyList()
+        val rawNext = root.optString("next").trim()
+        val safeNext = rawNext.takeIf { it.isNotEmpty() && isAllowedUrl(it) }
+        val results = root.optJSONArray("results") ?: return FreeLibraryPage(emptyList(), safeNext)
         val items = mutableListOf<FreeEbookItem>()
         for (i in 0 until results.length()) {
             val obj = results.optJSONObject(i) ?: continue
@@ -373,18 +450,19 @@ object FreeLibraryService {
                     chapterHint = "Full book",
                     synopsis = firstSummary.take(260),
                     textUrl = textUrl,
+                    source = FreeBookSource.GUTENBERG,
                 ),
             )
             if (items.size >= 16) break
         }
-        return items
+        return FreeLibraryPage(items = items, nextPageToken = safeNext)
     }
 
     suspend fun downloadAndParse(context: Context, item: FreeEbookItem): Result<Novel> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val cache = FreeEbookCache(context)
-                val cachedText = cache.readRawText(item.pgId)
+                val cachedText = cache.readRawText(item.novelId)
                 val rawText = if (!cachedText.isNullOrBlank()) {
                     cachedText
                 } else {
@@ -399,17 +477,18 @@ object FreeLibraryService {
     fun isAllowedUrl(urlString: String): Boolean {
         return try {
             val u = URL(urlString)
+            val host = u.host.lowercase(Locale.US)
             u.protocol.equals("https", ignoreCase = true) &&
-                u.host.lowercase(Locale.US) in ALLOWED_HOSTS
+                (host in ALLOWED_HOSTS || host.endsWith(".archive.org"))
         } catch (_: Exception) {
             false
         }
     }
 
-    private fun fetchAllowedHttpsString(initialUrl: String): String {
+    internal fun fetchAllowedHttpsString(initialUrl: String): String {
         var currentUrl = initialUrl
         var redirects = 0
-        while (redirects <= 3) {
+        while (redirects <= 4) {
             require(isAllowedUrl(currentUrl)) { "Untrusted ebook host blocked" }
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
@@ -455,30 +534,51 @@ class FreeEbookCache(context: Context) {
     private val dir = File(context.applicationContext.filesDir, "free_library")
     private val indexFile = File(dir, "index.json")
 
-    private fun textFile(pgId: Int): File = File(dir, "pg_$pgId.txt")
+    private fun safeFileName(novelId: String): String =
+        novelId.replace(Regex("""[^A-Za-z0-9_\-]"""), "_").take(100) + ".txt"
+
+    private fun textFile(novelId: String): File = File(dir, safeFileName(novelId))
 
     fun saveBook(item: FreeEbookItem, rawText: String) {
         if (!dir.exists()) dir.mkdirs()
-        textFile(item.pgId).writeText(rawText, Charsets.UTF_8)
-        val entries = loadIndex().filterNot { it.pgId == item.pgId }.toMutableList()
+        textFile(item.novelId).writeText(rawText, Charsets.UTF_8)
+        val entries = loadIndex().filterNot { it.novelId == item.novelId }.toMutableList()
         entries.add(0, item)
         saveIndex(entries)
     }
 
-    fun readRawText(pgId: Int): String? {
-        val f = textFile(pgId)
-        return if (f.exists() && f.length() > 100L) f.readText(Charsets.UTF_8) else null
+    fun saveLocalImport(title: String, author: String, rawText: String): Novel {
+        val novel = GutenbergChapterParser.parseLocalText(title, author, rawText)
+        val item = FreeEbookItem(
+            pgId = (novel.id.hashCode() and 0x7FFFFFFF).coerceAtLeast(300_000),
+            title = novel.title,
+            author = novel.author,
+            genre = novel.genres.firstOrNull() ?: NovelGenre.CLASSICS,
+            year = 0,
+            chapterHint = "${novel.chapterCount} ch",
+            synopsis = novel.synopsis,
+            textUrl = "",
+            source = FreeBookSource.LOCAL,
+            customId = novel.id,
+        )
+        saveBook(item, rawText)
+        return novel
     }
 
-    fun deleteBook(pgId: Int) {
-        textFile(pgId).delete()
-        val entries = loadIndex().filterNot { it.pgId == pgId }
+    fun readRawText(novelId: String): String? {
+        val f = textFile(novelId)
+        return if (f.exists() && f.length() > 80L) f.readText(Charsets.UTF_8) else null
+    }
+
+    fun deleteBookById(novelId: String) {
+        textFile(novelId).delete()
+        val entries = loadIndex().filterNot { it.novelId == novelId }
         saveIndex(entries)
     }
 
     fun loadAllCachedNovels(): List<Novel> {
         return loadIndex().mapNotNull { item ->
-            val raw = readRawText(item.pgId) ?: return@mapNotNull null
+            val raw = readRawText(item.novelId) ?: return@mapNotNull null
             runCatching { GutenbergChapterParser.parseToNovel(item, raw) }.getOrNull()
         }
     }
@@ -491,10 +591,14 @@ class FreeEbookCache(context: Context) {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     val pgId = o.optInt("pgId", -1)
-                    if (pgId <= 0) continue
+                    val customId = o.optString("customId").takeIf { it.isNotBlank() }
+                    if (pgId <= 0 && customId == null) continue
+                    val src = runCatching {
+                        FreeBookSource.valueOf(o.optString("source", FreeBookSource.GUTENBERG.name))
+                    }.getOrDefault(FreeBookSource.GUTENBERG)
                     add(
                         FreeEbookItem(
-                            pgId = pgId,
+                            pgId = pgId.coerceAtLeast(1),
                             title = o.optString("title"),
                             author = o.optString("author"),
                             genre = runCatching { NovelGenre.valueOf(o.optString("genre")) }
@@ -503,6 +607,8 @@ class FreeEbookCache(context: Context) {
                             chapterHint = o.optString("chapterHint", "Full book"),
                             synopsis = o.optString("synopsis"),
                             textUrl = o.optString("textUrl"),
+                            source = src,
+                            customId = customId,
                         ),
                     )
                 }
@@ -517,6 +623,8 @@ class FreeEbookCache(context: Context) {
             arr.put(
                 JSONObject().apply {
                     put("pgId", item.pgId)
+                    put("customId", item.novelId)
+                    put("source", item.source.name)
                     put("title", item.title)
                     put("author", item.author)
                     put("genre", item.genre.name)

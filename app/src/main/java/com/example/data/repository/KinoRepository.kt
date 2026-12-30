@@ -26,9 +26,16 @@ import com.example.data.model.ReadingProgress
 import com.example.data.model.TitleRequest
 import com.example.data.model.VideoDownloadProgress
 import com.example.data.model.WatchProgress
+import android.net.Uri
+import android.provider.OpenableColumns
+import com.example.data.remote.FreeBookSource
+import com.example.data.remote.FreeBookTopic
 import com.example.data.remote.FreeEbookCache
 import com.example.data.remote.FreeEbookItem
+import com.example.data.remote.FreeLibraryPage
 import com.example.data.remote.FreeLibraryService
+import com.example.data.remote.OpenLibraryService
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +86,120 @@ class KinoRepository(
 
     suspend fun searchFreeLibrary(query: String): Result<List<FreeEbookItem>> =
         FreeLibraryService.searchGutendex(query)
+
+    suspend fun browseFreeLibrary(
+        source: FreeBookSource,
+        query: String,
+        topic: FreeBookTopic,
+        pageToken: String? = null,
+    ): Result<FreeLibraryPage> = when (source) {
+        FreeBookSource.OPEN_LIBRARY -> {
+            val parsedPage = if (pageToken != null && pageToken.startsWith("openlibrary:page:")) {
+                pageToken.removePrefix("openlibrary:page:").substringBefore(':').toIntOrNull() ?: 1
+            } else {
+                1
+            }
+            val effectiveQuery = if (pageToken != null && pageToken.startsWith("openlibrary:page:")) {
+                pageToken.removePrefix("openlibrary:page:").substringAfter(':', query)
+            } else {
+                query
+            }
+            OpenLibraryService.search(query = effectiveQuery, topic = topic, page = parsedPage)
+        }
+        else -> FreeLibraryService.browseGutendex(query = query, topic = topic, pageUrl = pageToken)
+    }
+
+    suspend fun importLocalEbook(uri: Uri): Result<Novel> = withContext(Dispatchers.IO) {
+        runCatching {
+            val ctx = appContext ?: error("Storage unavailable")
+            val cache = freeEbookCache ?: error("Cache unavailable")
+            val displayName = ctx.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }.orEmpty()
+            val cleanedTitle = displayName
+                .replace(Regex("""\.txt$""", RegexOption.IGNORE_CASE), "")
+                .replace('_', ' ')
+                .replace('-', ' ')
+                .replace(Regex("""\s+"""), " ")
+                .trim()
+                .ifBlank { "Imported Book" }
+
+            val maxBytes = 3_500_000
+            val bytes = ByteArrayOutputStream().use { out ->
+                val stream = ctx.contentResolver.openInputStream(uri)
+                    ?: error("Could not open selected file")
+                stream.use { input ->
+                    val buf = ByteArray(8_192)
+                    var total = 0
+                    while (true) {
+                        val read = input.read(buf)
+                        if (read <= 0) break
+                        total += read
+                        if (total > maxBytes) {
+                            val allowed = read - (total - maxBytes)
+                            if (allowed > 0) out.write(buf, 0, allowed)
+                            break
+                        }
+                        out.write(buf, 0, read)
+                    }
+                }
+                out.toByteArray()
+            }
+            val rawText = bytes.toString(Charsets.UTF_8)
+            require(rawText.isNotBlank()) { "Selected file is empty" }
+
+            val novel = cache.saveLocalImport(
+                title = cleanedTitle,
+                author = "Personal Import",
+                rawText = rawText,
+            )
+            val current = _cachedFreeBooks.value.filterNot { it.id == novel.id }.toMutableList()
+            current.add(0, novel)
+            _cachedFreeBooks.value = current
+            dao.markNovelOffline(
+                OfflineNovelEntity(
+                    novelId = novel.id,
+                    savedAtMs = System.currentTimeMillis(),
+                ),
+            )
+            novel
+        }
+    }
+
+    suspend fun exportNovelToUri(novel: Novel, destinationUri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val ctx = appContext ?: error("Storage unavailable")
+            val text = novel.toOfflineBundleText()
+            val out = ctx.contentResolver.openOutputStream(destinationUri)
+                ?: error("Could not open destination file")
+            out.use { stream ->
+                stream.write(text.toByteArray(Charsets.UTF_8))
+                stream.flush()
+            }
+        }
+    }
+
+    suspend fun exportMovieToUri(movie: Movie, destinationUri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val ctx = appContext ?: error("Storage unavailable")
+            val localFile = videoManager?.existingFileOrNull(movie.id)
+                ?: error("Download the video inside Kino first")
+            val out = ctx.contentResolver.openOutputStream(destinationUri)
+                ?: error("Could not open destination file")
+            localFile.inputStream().use { input ->
+                out.use { output ->
+                    input.copyTo(output, bufferSize = 16 * 1024)
+                    output.flush()
+                }
+            }
+        }
+    }
 
     val watchlistIds: Flow<Set<String>> =
         dao.observeWatchlistIds().map { it.toSet() }
@@ -264,12 +385,12 @@ class KinoRepository(
                 )
             } else {
                 file?.delete()
-                if (novel.id.startsWith("pg_")) {
-                    val pgId = novel.id.removePrefix("pg_").toIntOrNull()
-                    if (pgId != null) {
-                        freeEbookCache?.deleteBook(pgId)
-                        _cachedFreeBooks.value = _cachedFreeBooks.value.filterNot { it.id == novel.id }
-                    }
+                if (novel.id.startsWith("pg_") ||
+                    novel.id.startsWith("ol_") ||
+                    novel.id.startsWith("local_")
+                ) {
+                    freeEbookCache?.deleteBookById(novel.id)
+                    _cachedFreeBooks.value = _cachedFreeBooks.value.filterNot { it.id == novel.id }
                 }
                 dao.unmarkNovelOffline(novel.id)
             }

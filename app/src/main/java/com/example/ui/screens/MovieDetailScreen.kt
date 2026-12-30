@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
 import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +35,7 @@ import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DownloadForOffline
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.OfflinePin
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -93,12 +97,18 @@ fun MovieDetailScreen(
     onToggleReaction: (MovieReaction) -> Unit = {},
     onDownloadClick: () -> Unit = {},
     onRemoveDownload: () -> Unit = {},
+    onExportToDevice: (Uri) -> Unit = {},
     onOpenWatchParty: () -> Unit = {},
     onOpenRelated: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val canResume = progress != null && !progress.isCompleted && progress.positionMs > 1_000L
+    val exportMp4Launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("video/mp4"),
+    ) { uri ->
+        if (uri != null) onExportToDevice(uri)
+    }
 
     Box(
         modifier = modifier
@@ -359,71 +369,6 @@ fun MovieDetailScreen(
                             }
                         }
 
-                        // Gated offline video download (ONLY when movie.allowOfflineDownload == true)
-                        if (movie.allowOfflineDownload) {
-                            val isDownloading = downloadProgress?.isDownloading == true
-                            val isDownloaded = downloadedInfo != null
-                            Surface(
-                                onClick = {
-                                    if (isDownloaded || isDownloading) onRemoveDownload() else onDownloadClick()
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isDownloaded) {
-                                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainer
-                                },
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isDownloaded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant,
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("detail_download_button"),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center,
-                                ) {
-                                    if (isDownloading) {
-                                        CircularProgressIndicator(
-                                            strokeWidth = 2.dp,
-                                            color = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = "${downloadProgress?.percent ?: 0}%",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.onBackground,
-                                            maxLines = 1,
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = if (isDownloaded) Icons.Rounded.OfflinePin else Icons.Rounded.DownloadForOffline,
-                                            contentDescription = null,
-                                            tint = if (isDownloaded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onBackground,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = if (isDownloaded) {
-                                                val mb = ((downloadedInfo?.sizeBytes ?: 0L) / (1024L * 1024L)).coerceAtLeast(1L)
-                                                "${mb}MB"
-                                            } else {
-                                                "${movie.estimatedSizeMb}MB"
-                                            },
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = if (isDownloaded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onBackground,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
                         // Watch Party button
                         Surface(
                             onClick = onOpenWatchParty,
@@ -454,6 +399,99 @@ fun MovieDetailScreen(
                                     maxLines = 1,
                                 )
                             }
+                        }
+                    }
+
+                    // Prominent Download button for eligible movies, documentaries, and series
+                    if (movie.allowOfflineDownload) {
+                        val isDownloading = downloadProgress?.isDownloading == true
+                        val isDownloaded = downloadedInfo != null
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            onClick = {
+                                if (isDownloaded || isDownloading) onRemoveDownload() else onDownloadClick()
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isDownloaded) {
+                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (isDownloaded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("detail_download_button"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                if (isDownloading) {
+                                    CircularProgressIndicator(
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "${stringResource(R.string.action_downloading)} ${downloadProgress?.percent ?: 0}%",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 1,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = if (isDownloaded) Icons.Rounded.OfflinePin else Icons.Rounded.DownloadForOffline,
+                                        contentDescription = null,
+                                        tint = if (isDownloaded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isDownloaded) {
+                                            val mb = ((downloadedInfo?.sizeBytes ?: 0L) / (1024L * 1024L)).coerceAtLeast(1L)
+                                            "${stringResource(R.string.action_downloaded)} (${mb}MB)"
+                                        } else {
+                                            stringResource(R.string.movie_download_label, movie.estimatedSizeMb)
+                                        },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (isDownloaded) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (movie.allowOfflineDownload && downloadedInfo != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = { exportMp4Launcher.launch(movie.suggestedFileName()) },
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("detail_export_mp4_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.FileDownload,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.movie_export_mp4),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }
