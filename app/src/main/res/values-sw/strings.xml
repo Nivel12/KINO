@@ -185,4 +185,10 @@
     <string name="novel_export_txt">Hifadhi .TXT Kwenye Simu</string>
     <string name="movie_export_mp4">Hifadhi MP4 Kwenye Simu</string>
     <string name="movie_download_label">Pakua (%1$dMB)</string>
+    <string name="launch_skip_hint">GUSA KURUKA</string>
+    <string name="player_loading_stage_1">Inapakia video…</string>
+    <string name="player_loading_stage_2">Inarekebisha picha na sauti…</string>
+    <string name="player_loading_stage_3">Inaandaa onyesho…</string>
+    <string name="player_slow_internet">Mtandao ni wa polepole. Video yako bado inapakia.</string>
+    <string name="player_no_internet">Hakuna mtandao. Angalia Wi-Fi au data ya simu.</string>
 </resources>

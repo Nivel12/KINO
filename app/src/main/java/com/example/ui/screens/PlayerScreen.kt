@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -126,11 +124,18 @@ import com.example.data.local.PlaybackSettings
 import com.example.data.model.Movie
 import com.example.data.remote.KinoCloudRepository
 import com.example.util.MediaUrlCheckResult
+import com.example.util.NetworkConnectivityObserver
 import com.example.util.SignedMediaUrlHelper
+import com.example.util.VideoConnectionState
+import com.example.util.isInternetValidated
+import com.example.util.isSystemAnimationDisabled
+import com.example.util.resolveVideoConnectionState
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.example.ui.components.CaptionTrackOption
 import com.example.ui.components.CaptionsPickerButton
+import com.example.ui.components.CinemaApertureSpinner
+import com.example.ui.components.KinoBufferingLoader
 import com.example.ui.components.DoubleTapSeekFeedback
 import com.example.ui.components.PlayerStatusBanner
 import com.example.ui.components.SkipIntroPill
@@ -180,12 +185,19 @@ fun PlayerScreen(
         }
     }
 
+    val connectivityObserver = remember(context) { NetworkConnectivityObserver(context.applicationContext) }
+    val isReducedMotion = remember(context) { context.isSystemAnimationDisabled() }
+    var isValidatedOnline by remember(context) { mutableStateOf(context.isInternetValidated()) }
+
     var controlsVisible by remember { mutableStateOf(true) }
     var isPlaying by remember { mutableStateOf(true) }
     var isBuffering by remember { mutableStateOf(true) }
+    var bufferingElapsedMs by remember(movie.id) { mutableLongStateOf(0L) }
     var isEnded by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var errorIsOffline by remember { mutableStateOf(false) }
+    var needsResumeOnReconnect by remember(movie.id) { mutableStateOf(false) }
+    var offlineResumePositionMs by remember(movie.id) { mutableLongStateOf(initialPositionMs) }
     var currentStreamIndex by remember(movie.id) { mutableIntStateOf(0) }
     var switchingMirrorNotice by remember { mutableStateOf(false) }
     var positionMs by remember { mutableLongStateOf(initialPositionMs) }
@@ -400,7 +412,9 @@ fun PlayerScreen(
                 if (playbackState == Player.STATE_READY) {
                     errorMessage = null
                     errorIsOffline = false
+                    needsResumeOnReconnect = false
                     switchingMirrorNotice = false
+                    bufferingElapsedMs = 0L
                     val realDuration = exoPlayer.duration
                     if (realDuration > 0L) durationMs = realDuration
                 }
@@ -436,7 +450,9 @@ fun PlayerScreen(
                         cloudRepo.logAnalyticsEvent(movie.id, movie.title, "error", error.errorCodeName, 0L)
                     }
                 }
-                val hasInternet = context.isNetworkAvailable()
+                val playingLocal = validLocalFile != null && currentStreamIndex == 0
+                val hasInternet = context.isInternetValidated()
+                isValidatedOnline = hasInternet
                 val nextIndex = currentStreamIndex + 1
                 if (hasInternet && nextIndex < streamUrls.size) {
                     switchingMirrorNotice = true
@@ -447,12 +463,15 @@ fun PlayerScreen(
 
                 switchingMirrorNotice = false
                 isBuffering = false
-                controlsVisible = true
-                errorIsOffline = !hasInternet
-                errorMessage = if (!hasInternet) {
-                    "No active internet connection detected on this device."
+                if (!playingLocal && !hasInternet) {
+                    offlineResumePositionMs = exoPlayer.currentPosition.coerceAtLeast(positionMs)
+                    needsResumeOnReconnect = true
+                    errorIsOffline = true
+                    errorMessage = null
                 } else {
-                    formatPlaybackError(error)
+                    errorIsOffline = false
+                    controlsVisible = true
+                    errorMessage = formatPlaybackError(error)
                 }
             }
         }
@@ -501,6 +520,56 @@ fun PlayerScreen(
                 onSaveProgress(exoPlayer.currentPosition, durationMs)
             }
             delay(500L)
+        }
+    }
+
+    val isLocalOfflinePlayback = validLocalFile != null && currentStreamIndex == 0
+
+    // Observe validated internet connectivity live via ConnectivityManager.NetworkCallback
+    LaunchedEffect(connectivityObserver) {
+        connectivityObserver.observeIsValidatedOnline().collect { online ->
+            isValidatedOnline = online
+        }
+    }
+
+    // Track continuous buffering duration so we wait 300 ms before showing the loader
+    // and escalate to the slow-internet message after 3 s.
+    LaunchedEffect(isBuffering, errorMessage, errorIsOffline) {
+        if (!isBuffering || errorMessage != null) {
+            bufferingElapsedMs = 0L
+            return@LaunchedEffect
+        }
+        val startedAt = System.currentTimeMillis()
+        bufferingElapsedMs = 0L
+        delay(300L)
+        bufferingElapsedMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(300L)
+        delay(2_700L)
+        bufferingElapsedMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(3_000L)
+    }
+
+    val connectionState = resolveVideoConnectionState(
+        isLocalOfflinePlayback = isLocalOfflinePlayback,
+        isValidatedOnline = isValidatedOnline,
+        isBuffering = isBuffering,
+        bufferingElapsedMs = bufferingElapsedMs,
+        hasNonOfflineError = errorMessage != null,
+        errorIsOffline = errorIsOffline,
+    )
+
+    // Snapshot position when offline interrupts streaming, and auto-resume from the same
+    // position as soon as a validated connection returns.
+    LaunchedEffect(connectionState, isValidatedOnline, isLocalOfflinePlayback) {
+        if (isLocalOfflinePlayback) {
+            needsResumeOnReconnect = false
+            return@LaunchedEffect
+        }
+        if (connectionState == VideoConnectionState.NO_INTERNET) {
+            offlineResumePositionMs = exoPlayer.currentPosition.coerceAtLeast(positionMs)
+            needsResumeOnReconnect = true
+        } else if (isValidatedOnline && needsResumeOnReconnect) {
+            needsResumeOnReconnect = false
+            errorIsOffline = false
+            loadStreamAt(currentStreamIndex, offlineResumePositionMs)
         }
     }
 
@@ -677,10 +746,11 @@ fun PlayerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.secondary,
+                        CinemaApertureSpinner(
+                            size = 18.dp,
                             strokeWidth = 2.dp,
-                            modifier = Modifier.size(14.dp),
+                            primaryColor = MaterialTheme.colorScheme.secondary,
+                            accentColor = Color.White,
                         )
                         Text(
                             text = "Switching to backup stream (${currentStreamIndex + 1}/${streamUrls.size})…",
@@ -691,14 +761,38 @@ fun PlayerScreen(
                 }
             }
 
-            // Buffering indicator when controls are hidden
-            if (isBuffering && errorMessage == null && !controlsVisible) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary,
+            // Hexagonal aperture buffering / slow-internet / frozen no-internet overlay.
+            // Kept below the controls HUD (zIndex 1f vs 3f) and click-transparent so the
+            // back button and player controls stay completely usable at all times.
+            KinoBufferingLoader(
+                state = connectionState,
+                isReducedMotion = isReducedMotion,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(1f),
+            )
+
+            // Persistent back button when controls are hidden during buffering/slow/offline
+            // so users can always leave immediately without an extra tap.
+            if (!controlsVisible && connectionState != VideoConnectionState.HIDDEN && errorMessage == null) {
+                IconButton(
+                    onClick = {
+                        triggerHaptic()
+                        onBack()
+                    },
                     modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(48.dp),
-                )
+                        .align(Alignment.TopStart)
+                        .safeDrawingPadding()
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .zIndex(4f)
+                        .testTag("player_back_button_overlay"),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.cd_back),
+                        tint = Color.White,
+                    )
+                }
             }
 
             // Error overlay with real diagnostics, offline state, retry, and mirror switch
@@ -822,7 +916,9 @@ fun PlayerScreen(
                 visible = controlsVisible || anyMenuOpen,
                 enter = fadeIn(),
                 exit = fadeOut(),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(3f),
             ) {
                 Box(
                     modifier = Modifier
@@ -981,11 +1077,18 @@ fun PlayerScreen(
                                 )
                             }
 
+                            val showSolidPlayButton = connectionState == VideoConnectionState.HIDDEN
                             Box(
                                 modifier = Modifier
                                     .size(74.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.94f))
+                                    .background(
+                                        if (showSolidPlayButton) {
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.94f)
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                    )
                                     .clickable {
                                         triggerHaptic()
                                         if (isEnded) {
@@ -1002,13 +1105,7 @@ fun PlayerScreen(
                                     .testTag("player_play_pause_button"),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (isBuffering) {
-                                    CircularProgressIndicator(
-                                        color = Color.White,
-                                        strokeWidth = 3.dp,
-                                        modifier = Modifier.size(30.dp),
-                                    )
-                                } else {
+                                if (showSolidPlayButton) {
                                     Icon(
                                         imageVector = if (isPlaying && !isEnded) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                         contentDescription = if (isPlaying) {
@@ -1382,13 +1479,6 @@ private fun formatPlaybackError(error: PlaybackException): String {
             "Video source is temporarily unavailable. Try switching to a backup stream."
         else -> error.errorCodeName.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
     }
-}
-
-private fun Context.isNetworkAvailable(): Boolean {
-    val cm = getSystemService(ConnectivityManager::class.java) ?: return true
-    val network = cm.activeNetwork ?: return false
-    val caps = cm.getNetworkCapabilities(network) ?: return false
-    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
 
 private fun formatSpeed(speed: Float): String =

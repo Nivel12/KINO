@@ -258,6 +258,12 @@
     <string name="novel_export_txt">Save .TXT to Device</string>
     <string name="movie_export_mp4">Save MP4 to Device</string>
     <string name="movie_download_label">Download (%1$dMB)</string>
+    <string name="launch_skip_hint">TAP TO SKIP</string>
+    <string name="player_loading_stage_1">Buffering stream…</string>
+    <string name="player_loading_stage_2">Tuning picture &amp; audio…</string>
+    <string name="player_loading_stage_3">Preparing screening…</string>
+    <string name="player_slow_internet">Slow internet connection. Still loading your video.</string>
+    <string name="player_no_internet">No internet connection. Check your Wi-Fi or mobile data.</string>
 </resources>
 
 

@@ -5,9 +5,7 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,6 +60,7 @@ import com.example.ui.screens.WatchPartyModeration
 import com.example.ui.screens.WatchPartyScreen
 import com.example.ui.screens.WatchlistScreen
 import com.example.ui.state.KinoViewModel
+import com.example.util.LaunchStatePrefs
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -79,6 +78,8 @@ fun KinoApp(
         val coroutineScope = rememberCoroutineScope()
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route
+        val context = LocalContext.current
+        val isFirstLaunch = remember(context) { LaunchStatePrefs.isFirstLaunch(context) }
         var showLaunchScreen by rememberSaveable { mutableStateOf(true) }
 
         val showChrome = currentRoute in setOf(
@@ -476,15 +477,18 @@ fun KinoApp(
 
             AnimatedVisibility(
                 visible = showLaunchScreen,
-                exit = fadeOut(animationSpec = tween(420)) + scaleOut(
-                    targetScale = 1.04f,
-                    animationSpec = tween(420),
-                ),
+                exit = ExitTransition.None,
                 modifier = Modifier
                     .fillMaxSize()
                     .zIndex(10f),
             ) {
-                LaunchScreen(onFinished = { showLaunchScreen = false })
+                LaunchScreen(
+                    isFirstLaunch = isFirstLaunch,
+                    onFinished = {
+                        LaunchStatePrefs.markFirstLaunchCompleted(context)
+                        showLaunchScreen = false
+                    },
+                )
             }
         }
     }

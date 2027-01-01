@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Kino original hexagonal aperture logo sized for the Android 12+ splash safe zone.
+    Canvas is 288x288; artwork sits comfortably within the center ~160x160 circle
+    so the system splash mask never clips the pointy-top hexagon corners.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+
+    <!-- Thin outer gold hexagon ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M144,68 L209.8,106 L209.8,182 L144,220 L78.2,182 L78.2,106 Z"
+        android:strokeWidth="2.5">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="209.8"
+                android:endY="220"
+                android:startX="78.2"
+                android:startY="68"
+                android:type="linear">
+                <item android:color="#FFD580" android:offset="0" />
+                <item android:color="#F5B74F" android:offset="0.55" />
+                <item android:color="#E53935" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Blade 1 (Top-Right) -->
+    <path android:pathData="M144,74 L199,105.7 L170.5,127.8 L138.5,109.4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="199"
+                android:endY="105.7"
+                android:startX="138.5"
+                android:startY="74"
+                android:type="linear">
+                <item android:color="#FFE09C" android:offset="0" />
+                <item android:color="#F5B74F" android:offset="0.55" />
+                <item android:color="#D9382E" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Blade 2 (Right) -->
+    <path android:pathData="M204.6,110.2 L204.6,177.8 L175.4,162.8 L175.4,125.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="175.4"
+                android:endY="177.8"
+                android:startX="204.6"
+                android:startY="110.2"
+                android:type="linear">
+                <item android:color="#F5B74F" android:offset="0" />
+                <item android:color="#E53935" android:offset="0.65" />
+                <item android:color="#B71C1C" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Blade 3 (Bottom-Right) -->
+    <path android:pathData="M199,182.3 L144,214 L138.5,178.6 L170.5,160.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="144"
+                android:endY="214"
+                android:startX="199"
+                android:startY="160.2"
+                android:type="linear">
+                <item android:color="#E53935" android:offset="0" />
+                <item android:color="#F5B74F" android:offset="0.58" />
+                <item android:color="#FFD580" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Blade 4 (Bottom-Left) -->
+    <path android:pathData="M144,214 L89,182.3 L117.5,160.2 L149.5,178.6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="89"
+                android:endY="182.3"
+                android:startX="149.5"
+                android:startY="214"
+                android:type="linear">
+                <item android:color="#FFD580" android:offset="0" />
+                <item android:color="#F5B74F" android:offset="0.5" />
+                <item android:color="#D9382E" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Blade 5 (Left) -->
+    <path android:pathData="M83.4,177.8 L83.4,110.2 L112.6,125.2 L112.6,162.8 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="112.6"
+                android:endY="110.2"
+                android:startX="83.4"
+                android:startY="177.8"
+                android:type="linear">
+                <item android:color="#E53935" android:offset="0" />
+                <item android:color="#F5B74F" android:offset="0.62" />
+                <item android:color="#FFE09C" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Blade 6 (Top-Left) -->
+    <path android:pathData="M89,105.7 L144,74 L149.5,109.4 L117.5,127.8 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="149.5"
+                android:endY="74"
+                android:startX="89"
+                android:startY="127.8"
+                android:type="linear">
+                <item android:color="#B71C1C" android:offset="0" />
+                <item android:color="#E53935" android:offset="0.48" />
+                <item android:color="#F5B74F" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Center play triangle -->
+    <path android:pathData="M134,126 L166,144 L134,162 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="166"
+                android:endY="162"
+                android:startX="134"
+                android:startY="126"
+                android:type="linear">
+                <item android:color="#FFE6AA" android:offset="0" />
+                <item android:color="#F5B74F" android:offset="0.52" />
+                <item android:color="#E53935" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
