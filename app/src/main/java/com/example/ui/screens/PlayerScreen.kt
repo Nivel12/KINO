@@ -75,6 +75,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -190,12 +191,13 @@ fun PlayerScreen(
     var isValidatedOnline by remember(context) { mutableStateOf(context.isInternetValidated()) }
 
     var controlsVisible by remember { mutableStateOf(true) }
-    var isPlaying by remember { mutableStateOf(true) }
-    var isBuffering by remember { mutableStateOf(true) }
+    var isPlaying by remember(movie.id) { mutableStateOf(false) }
+    var isPlayWhenReady by remember(movie.id) { mutableStateOf(true) }
+    var isBuffering by remember(movie.id) { mutableStateOf(false) }
     var bufferingElapsedMs by remember(movie.id) { mutableLongStateOf(0L) }
-    var isEnded by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var errorIsOffline by remember { mutableStateOf(false) }
+    var isEnded by remember(movie.id) { mutableStateOf(false) }
+    var errorMessage by remember(movie.id) { mutableStateOf<String?>(null) }
+    var errorIsOffline by remember(movie.id) { mutableStateOf(false) }
     var needsResumeOnReconnect by remember(movie.id) { mutableStateOf(false) }
     var offlineResumePositionMs by remember(movie.id) { mutableLongStateOf(initialPositionMs) }
     var currentStreamIndex by remember(movie.id) { mutableIntStateOf(0) }
@@ -234,17 +236,17 @@ fun PlayerScreen(
 
     val exoPlayer = remember(movie.id) {
         val httpDataSourceFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("Kino/1.0 (Linux; Android)")
+            .setUserAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 Kino/1.0")
             .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
+            .setConnectTimeoutMs(8_000)
+            .setReadTimeoutMs(12_000)
 
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 15_000,
+                /* minBufferMs = */ 12_000,
                 /* maxBufferMs = */ if (settings.dataSaverEnabled) 25_000 else 45_000,
-                /* bufferForPlaybackMs = */ 1_500,
-                /* bufferForPlaybackAfterRebufferMs = */ 3_000,
+                /* bufferForPlaybackMs = */ 800,
+                /* bufferForPlaybackAfterRebufferMs = */ 1_500,
             )
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
@@ -332,6 +334,8 @@ fun PlayerScreen(
         currentStreamIndex = index
         errorMessage = null
         errorIsOffline = false
+        bufferingElapsedMs = 0L
+        isPlayWhenReady = true
         isBuffering = true
         exoPlayer.stop()
         exoPlayer.setMediaItem(buildStreamMediaItem(url))
@@ -389,8 +393,25 @@ fun PlayerScreen(
         }
     }
 
+    val latestSleepOption by rememberUpdatedState(sleepOption)
+
     // Listen to ExoPlayer state changes, tracks, and automatic mirror failover
-    DisposableEffect(exoPlayer, streamUrls, sleepOption) {
+    DisposableEffect(exoPlayer, streamUrls) {
+        fun syncFromPlayer() {
+            val state = exoPlayer.playbackState
+            val playing = exoPlayer.isPlaying
+            val wantPlay = exoPlayer.playWhenReady
+            isPlaying = playing
+            isPlayWhenReady = wantPlay
+            isEnded = state == Player.STATE_ENDED
+            isBuffering = state == Player.STATE_BUFFERING && wantPlay && !playing
+            if (state == Player.STATE_READY || playing) {
+                bufferingElapsedMs = 0L
+                val realDuration = exoPlayer.duration
+                if (realDuration > 0L) durationMs = realDuration
+            }
+        }
+
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_BUFFERING && bufferStartedAtMs == 0L) {
@@ -407,7 +428,11 @@ fun PlayerScreen(
                         }
                     }
                 }
-                isBuffering = playbackState == Player.STATE_BUFFERING
+                val playing = exoPlayer.isPlaying
+                val wantPlay = exoPlayer.playWhenReady
+                isPlaying = playing
+                isPlayWhenReady = wantPlay
+                isBuffering = playbackState == Player.STATE_BUFFERING && wantPlay && !playing
                 isEnded = playbackState == Player.STATE_ENDED
                 if (playbackState == Player.STATE_READY) {
                     errorMessage = null
@@ -420,9 +445,10 @@ fun PlayerScreen(
                 }
                 if (playbackState == Player.STATE_ENDED) {
                     controlsVisible = true
+                    bufferingElapsedMs = 0L
                     val finalDuration = if (exoPlayer.duration > 0L) exoPlayer.duration else durationMs
                     onSaveProgress(finalDuration, finalDuration)
-                    if (sleepOption == SleepTimerOption.END_OF_TITLE) {
+                    if (latestSleepOption == SleepTimerOption.END_OF_TITLE) {
                         sleepOption = SleepTimerOption.OFF
                         sleepRemainingSec = 0
                         upNextCancelled = true
@@ -433,6 +459,23 @@ fun PlayerScreen(
 
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
+                if (playing) {
+                    isBuffering = false
+                    bufferingElapsedMs = 0L
+                    switchingMirrorNotice = false
+                    errorIsOffline = false
+                    needsResumeOnReconnect = false
+                } else {
+                    isBuffering = exoPlayer.playbackState == Player.STATE_BUFFERING && exoPlayer.playWhenReady
+                }
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                isPlayWhenReady = playWhenReady
+                isBuffering = exoPlayer.playbackState == Player.STATE_BUFFERING && playWhenReady && !exoPlayer.isPlaying
+                if (!playWhenReady) {
+                    bufferingElapsedMs = 0L
+                }
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -463,6 +506,7 @@ fun PlayerScreen(
 
                 switchingMirrorNotice = false
                 isBuffering = false
+                bufferingElapsedMs = 0L
                 if (!playingLocal && !hasInternet) {
                     offlineResumePositionMs = exoPlayer.currentPosition.coerceAtLeast(positionMs)
                     needsResumeOnReconnect = true
@@ -476,6 +520,8 @@ fun PlayerScreen(
             }
         }
         exoPlayer.addListener(listener)
+        // Reconcile immediately in case prepare() transitioned before the listener attached.
+        syncFromPlayer()
         onDispose {
             exoPlayer.removeListener(listener)
         }
@@ -505,21 +551,32 @@ fun PlayerScreen(
         }
     }
 
-    // Smooth timeline polling + periodic progress checkpoint
+    // Smooth timeline polling + state reconciliation + periodic progress checkpoint
     LaunchedEffect(exoPlayer) {
         var saveCounter = 0
         while (true) {
+            val realState = exoPlayer.playbackState
+            val realPlaying = exoPlayer.isPlaying
+            val realPlayWhenReady = exoPlayer.playWhenReady
+            isPlaying = realPlaying
+            isPlayWhenReady = realPlayWhenReady
+            isEnded = realState == Player.STATE_ENDED
+            isBuffering = realState == Player.STATE_BUFFERING && realPlayWhenReady && !realPlaying
+            if (realPlaying || realState == Player.STATE_READY) {
+                bufferingElapsedMs = 0L
+                switchingMirrorNotice = false
+            }
             if (!isScrubbing) {
                 positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
             }
             val d = exoPlayer.duration
             if (d > 0L) durationMs = d
             saveCounter++
-            if (saveCounter >= 6 && exoPlayer.isPlaying) {
+            if (saveCounter >= 6 && realPlaying) {
                 saveCounter = 0
                 onSaveProgress(exoPlayer.currentPosition, durationMs)
             }
-            delay(500L)
+            delay(350L)
         }
     }
 
@@ -533,18 +590,22 @@ fun PlayerScreen(
     }
 
     // Track continuous buffering duration so we wait 300 ms before showing the loader
-    // and escalate to the slow-internet message after 3 s.
-    LaunchedEffect(isBuffering, errorMessage, errorIsOffline) {
-        if (!isBuffering || errorMessage != null) {
+    // and escalate to the slow-internet message only after 3 s of real unbroken buffering.
+    LaunchedEffect(isBuffering, isPlaying, isPlayWhenReady, errorMessage, errorIsOffline, currentStreamIndex) {
+        if (!isBuffering || isPlaying || !isPlayWhenReady || errorMessage != null) {
             bufferingElapsedMs = 0L
             return@LaunchedEffect
         }
         val startedAt = System.currentTimeMillis()
         bufferingElapsedMs = 0L
         delay(300L)
-        bufferingElapsedMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(300L)
-        delay(2_700L)
-        bufferingElapsedMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(3_000L)
+        if (exoPlayer.playbackState == Player.STATE_BUFFERING && exoPlayer.playWhenReady && !exoPlayer.isPlaying) {
+            bufferingElapsedMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(300L)
+            delay(2_700L)
+            if (exoPlayer.playbackState == Player.STATE_BUFFERING && exoPlayer.playWhenReady && !exoPlayer.isPlaying) {
+                bufferingElapsedMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(3_000L)
+            }
+        }
     }
 
     val connectionState = resolveVideoConnectionState(
@@ -554,10 +615,12 @@ fun PlayerScreen(
         bufferingElapsedMs = bufferingElapsedMs,
         hasNonOfflineError = errorMessage != null,
         errorIsOffline = errorIsOffline,
+        isPlaying = isPlaying,
+        isPlayWhenReady = isPlayWhenReady,
     )
 
     // Snapshot position when offline interrupts streaming, and auto-resume from the same
-    // position as soon as a validated connection returns.
+    // position as soon as a validated connection returns — without restarting a healthy stream.
     LaunchedEffect(connectionState, isValidatedOnline, isLocalOfflinePlayback) {
         if (isLocalOfflinePlayback) {
             needsResumeOnReconnect = false
@@ -568,8 +631,13 @@ fun PlayerScreen(
             needsResumeOnReconnect = true
         } else if (isValidatedOnline && needsResumeOnReconnect) {
             needsResumeOnReconnect = false
+            val shouldReload = errorIsOffline || exoPlayer.playbackState == Player.STATE_IDLE
             errorIsOffline = false
-            loadStreamAt(currentStreamIndex, offlineResumePositionMs)
+            if (shouldReload) {
+                loadStreamAt(currentStreamIndex, offlineResumePositionMs)
+            } else if (exoPlayer.playbackState == Player.STATE_READY && !exoPlayer.isPlaying) {
+                exoPlayer.play()
+            }
         }
     }
 

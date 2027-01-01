@@ -45,16 +45,21 @@ fun resolveVideoConnectionState(
     bufferingElapsedMs: Long,
     hasNonOfflineError: Boolean,
     errorIsOffline: Boolean,
+    isPlaying: Boolean = false,
+    isPlayWhenReady: Boolean = true,
     bufferingDelayMs: Long = 300L,
     slowInternetDelayMs: Long = 3_000L,
 ): VideoConnectionState {
     if (hasNonOfflineError) return VideoConnectionState.HIDDEN
 
+    // Never interrupt active playback while buffered or playing frames
+    if (isPlaying && !errorIsOffline) return VideoConnectionState.HIDDEN
+
     if (!isLocalOfflinePlayback && !isValidatedOnline && (isBuffering || errorIsOffline)) {
         return VideoConnectionState.NO_INTERNET
     }
 
-    if (!isBuffering) return VideoConnectionState.HIDDEN
+    if (!isBuffering || !isPlayWhenReady) return VideoConnectionState.HIDDEN
 
     if (bufferingElapsedMs < bufferingDelayMs) {
         return VideoConnectionState.HIDDEN

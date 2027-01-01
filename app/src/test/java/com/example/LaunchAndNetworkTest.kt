@@ -152,6 +152,33 @@ class LaunchAndNetworkTest {
     }
 
     @Test
+    fun playingAndPausedVideoNeverShowSlowOrBufferingOverlay() {
+        val activelyPlaying = resolveVideoConnectionState(
+            isLocalOfflinePlayback = false,
+            isValidatedOnline = true,
+            isBuffering = true,
+            bufferingElapsedMs = 8_000L,
+            hasNonOfflineError = false,
+            errorIsOffline = false,
+            isPlaying = true,
+            isPlayWhenReady = true,
+        )
+        assertEquals(VideoConnectionState.HIDDEN, activelyPlaying)
+
+        val pausedWhileBuffering = resolveVideoConnectionState(
+            isLocalOfflinePlayback = false,
+            isValidatedOnline = true,
+            isBuffering = true,
+            bufferingElapsedMs = 8_000L,
+            hasNonOfflineError = false,
+            errorIsOffline = false,
+            isPlaying = false,
+            isPlayWhenReady = false,
+        )
+        assertEquals(VideoConnectionState.HIDDEN, pausedWhileBuffering)
+    }
+
+    @Test
     fun internetCheckRequiresBothInternetAndValidatedCapabilities() {
         val cm = context.getSystemService(ConnectivityManager::class.java)
         val shadowCm = shadowOf(cm)
