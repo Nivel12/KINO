@@ -191,4 +191,17 @@
     <string name="player_loading_stage_3">Inaandaa onyesho…</string>
     <string name="player_slow_internet">Mtandao ni wa polepole. Video yako bado inapakia.</string>
     <string name="player_no_internet">Hakuna mtandao. Angalia Wi-Fi au data ya simu.</string>
+    <string name="ai_title">Kino AI</string>
+    <string name="ai_subtitle">Mwongozo wa filamu na vitabu</string>
+    <string name="ai_welcome_title">Unapenda kutazama au kusoma nini?</string>
+    <string name="ai_welcome_body">Omba mapendekezo ya filamu au vitabu, linganisha majina, au chunguza mada kwenye Kino.</string>
+    <string name="ai_input_hint">Uliza kuhusu filamu au kitabu…</string>
+    <string name="ai_send">Tuma ujumbe</string>
+    <string name="ai_clear_chat">Futa mazungumzo</string>
+    <string name="ai_thinking">Inafikiria…</string>
+    <string name="ai_open_cd">Fungua msaidizi wa Kino AI</string>
+    <string name="ai_prompt_scifi">Pendekeza filamu fupi ya sayansi ya kubuni kwa usiku huu</string>
+    <string name="ai_prompt_book">Pendekeza kitabu kizuri cha kuanza kusoma</string>
+    <string name="ai_prompt_evening">Chagua filamu moja na kitabu kimoja kwa jioni tulivu</string>
+    <string name="ai_prompt_compare">Linganisha filamu mbili bora kwenye Kino</string>
 </resources>

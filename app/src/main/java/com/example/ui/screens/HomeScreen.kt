@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.Search
@@ -80,6 +81,7 @@ fun HomeScreen(
     onOpenTastePicker: () -> Unit,
     onSurpriseMe: () -> Unit = {},
     onPreviewMovie: (Movie) -> Unit = {},
+    onOpenAi: () -> Unit = {},
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -484,6 +486,16 @@ fun HomeScreen(
                                 )
                             }
                         }
+                    }
+                    IconButton(
+                        onClick = onOpenAi,
+                        modifier = Modifier.testTag("home_ai_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = stringResource(R.string.ai_open_cd),
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
                     }
                     IconButton(
                         onClick = onSurpriseMe,

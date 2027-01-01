@@ -264,6 +264,19 @@
     <string name="player_loading_stage_3">Preparing screening…</string>
     <string name="player_slow_internet">Slow internet connection. Still loading your video.</string>
     <string name="player_no_internet">No internet connection. Check your Wi-Fi or mobile data.</string>
+    <string name="ai_title">Kino AI</string>
+    <string name="ai_subtitle">Movie &amp; ebook guide</string>
+    <string name="ai_welcome_title">What are you in the mood for?</string>
+    <string name="ai_welcome_body">Ask for a movie or ebook pick, compare titles, or explore themes across Kino\'s library.</string>
+    <string name="ai_input_hint">Ask for a movie or ebook…</string>
+    <string name="ai_send">Send message</string>
+    <string name="ai_clear_chat">Clear chat</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_open_cd">Open Kino AI assistant</string>
+    <string name="ai_prompt_scifi">Recommend a short sci-fi movie for tonight</string>
+    <string name="ai_prompt_book">Suggest a classic ebook to start reading</string>
+    <string name="ai_prompt_evening">Pair one movie and one ebook for a cozy night</string>
+    <string name="ai_prompt_compare">Compare two standout films in Kino</string>
 </resources>
 
 

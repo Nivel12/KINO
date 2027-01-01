@@ -14,6 +14,7 @@ object KinoRoutes {
     const val WATCH_PARTY = "party/{movieId}?code={code}"
     const val ADMIN = "admin"
     const val PRIVACY_NOTICE = "privacy"
+    const val AI_CONCIERGE = "ai_concierge"
 
     fun detail(movieId: String): String = "detail/${Uri.encode(movieId)}"
 

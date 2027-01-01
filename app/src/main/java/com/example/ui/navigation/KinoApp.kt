@@ -47,6 +47,7 @@ import com.example.ui.components.PreferencesBottomSheet
 import com.example.ui.components.TasteProfileSheet
 import com.example.ui.components.TitleRequestSheet
 import com.example.ui.screens.AdminScreen
+import com.example.ui.screens.AiConciergeScreen
 import com.example.ui.screens.DiscoverScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LaunchScreen
@@ -59,6 +60,7 @@ import com.example.ui.screens.ReaderScreen
 import com.example.ui.screens.WatchPartyModeration
 import com.example.ui.screens.WatchPartyScreen
 import com.example.ui.screens.WatchlistScreen
+import com.example.ui.state.AiConciergeViewModel
 import com.example.ui.state.KinoViewModel
 import com.example.util.LaunchStatePrefs
 import java.util.Locale
@@ -171,6 +173,7 @@ fun KinoApp(
                                         navController.navigate(KinoRoutes.detail(pick.id))
                                     },
                                     onPreviewMovie = viewModel::showPreview,
+                                    onOpenAi = { navController.navigate(KinoRoutes.AI_CONCIERGE) },
                                     contentPadding = if (useNavRail) PaddingValues(0.dp) else innerPadding,
                                 )
                             }
@@ -344,6 +347,21 @@ fun KinoApp(
                                             snackbarHostState.showSnackbar("On-device history and searches cleared")
                                         }
                                     },
+                                )
+                            }
+
+                            composable(KinoRoutes.AI_CONCIERGE) {
+                                val aiViewModel: AiConciergeViewModel = viewModel()
+                                val aiState by aiViewModel.uiState.collectAsStateWithLifecycle()
+                                LaunchedEffect(state.allFilms, state.allNovels) {
+                                    aiViewModel.updateCatalogContext(state.allFilms, state.allNovels)
+                                }
+                                AiConciergeScreen(
+                                    uiState = aiState,
+                                    onBack = { navController.popBackStack() },
+                                    onSendMessage = aiViewModel::sendMessage,
+                                    onRetry = aiViewModel::retryLastMessage,
+                                    onClearChat = aiViewModel::clearConversation,
                                 )
                             }
 
