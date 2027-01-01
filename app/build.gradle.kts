@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.kinostream.mvqtrp"
     minSdk = 24
     targetSdk = 37
-    versionCode = 10
-    versionName = "9.1"
+    versionCode = 11
+    versionName = "11.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
